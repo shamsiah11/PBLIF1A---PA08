@@ -6,101 +6,75 @@ let AG = ld("agenda_anggota", SEEDA), aQ = "", aJ = "", aEdit = null;
 const saveA = () => { try { localStorage.setItem("agenda_anggota", JSON.stringify(AG)) } catch (e) { } };
 
 function anggota() {
-  $("#main").innerHTML = `
-    <div style="width:100%;grid-column:1 / -1">
+  const cari = $("#cariAnggota");
+  const jabatan = $("#filterJabatan");
 
-      <div class="row">
-        <h2 style="margin:0">Anggota</h2>
-        <button class="b p" onclick="aEdit=null;aForm()">
-          Tambah anggota
-        </button>
-      </div>
+  if (cari) {
+    cari.value = aQ;
 
-      <div class="filters" style="margin:12px 0">
-        <input
-          style="flex:1;min-width:180px"
-          aria-label="Cari anggota"
-          placeholder="Cari nama / NIM"
-          value="${esc(aQ)}"
-          oninput="aQ=this.value;aList()">
+    cari.oninput = function () {
+      aQ = this.value;
+      aList();
+    };
+  }
 
-        <select aria-label="Jabatan"
-          onchange="aJ=this.value;aList()">
-          ${opts(JAB, aJ, "Semua jabatan")}
-        </select>
-      </div>
+  if (jabatan) {
+    jabatan.value = aJ;
 
-      <div class="card tw" style="padding:0" id="al"></div>
-
-    </div>
-  `;
+    jabatan.onchange = function () {
+      aJ = this.value;
+      aList();
+    };
+  }
 
   aList();
 }
+
 
 function aForm() {
   const e = AG.find(a => a.id === aEdit) ||
     { nama: "", nim: "", jabatan: "", hp: "" };
 
-  $("#main").innerHTML = `
-    <h2>${aEdit ? "Edit" : "Tambah"} anggota</h2>
+  $("#judulFormAnggota").textContent =
+    aEdit ? "Edit anggota" : "Tambah anggota";
 
-    <div class="card">
-      <div class="grid">
+  $("#an").value = e.nama;
+  $("#ani").value = e.nim;
+  $("#ajb").value = e.jabatan;
+  $("#ahp").value = e.hp;
+  $("#aerr").textContent = "";
 
-        <div>
-          <label for="an">Nama lengkap</label>
-          <input id="an"
-            value="${esc(e.nama)}"
-            placeholder="Nama lengkap">
-        </div>
-
-        <div>
-          <label for="ani">NIM</label>
-          <input id="ani"
-            value="${esc(e.nim)}"
-            placeholder="Contoh: 33xxxxx01">
-        </div>
-
-        <div>
-          <label for="ajb">Jabatan</label>
-          <select id="ajb">
-            ${opts(JAB, e.jabatan, "Pilih jabatan")}
-          </select>
-        </div>
-
-        <div>
-          <label for="ahp">No. HP</label>
-          <input id="ahp"
-            value="${esc(e.hp)}"
-            placeholder="Contoh: 08xx">
-        </div>
-
-      </div>
-
-      <div id="aerr" class="mu"
-        style="color:var(--er);margin-top:10px">
-      </div>
-
-      <div class="act">
-        <button class="b"
-          onclick="aEdit=null;anggota()">
-          Batal
-        </button>
-
-        <button class="b p" onclick="aSave()">
-          Simpan
-        </button>
-      </div>
-    </div>
-  `;
+  $("#formAnggota").hidden = false;
+  $("#al").parentElement.hidden = true;
 
   $("#an").focus();
 }
 
-function aList() {
-  const q = aQ.toLowerCase(), L = AG.filter(a => (!aJ || a.jabatan === aJ) && (!q || (a.nama + a.nim).toLowerCase().includes(q)));
-  $("#al").innerHTML = L.length ? `<table><tr><th>Nama</th><th>Jabatan</th><th>No. HP</th><th>Aksi</th></tr>${L.map(a => `<tr><td>${esc(a.nama)}<br><span class="mu">${esc(a.nim)}</span></td><td>${esc(a.jabatan)}</td><td>${esc(a.hp) || "-"}</td><td><button class="lk" onclick="aEdit=${a.id};aForm()">Edit</button> | <button class="lk d" onclick="aDel(${a.id})">Hapus</button></td></tr>`).join("")}</table>` : `<div class="empty">Anggota tidak ditemukan. Ubah pencarian atau tambahkan anggota baru.</div>`;
+function anggota() {
+  $("#formAnggota").hidden = true;
+$("#al").parentElement.hidden = false;
+  const cari = $("#cariAnggota");
+  const jabatan = $("#filterJabatan");
+
+  if (cari) {
+    cari.value = aQ;
+
+    cari.oninput = function () {
+      aQ = this.value;
+      aList();
+    };
+  }
+
+  if (jabatan) {
+    jabatan.value = aJ;
+
+    jabatan.onchange = function () {
+      aJ = this.value;
+      aList();
+    };
+  }
+
+  aList();
 }
 function aSave() {
   const v = k => $("#" + k).value.trim();

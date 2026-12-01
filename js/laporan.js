@@ -3,89 +3,51 @@
 let lapMulai = "";
 let lapSelesai = "";
 
+
 function laporan() {
   const L = laporanTerfilter();
   const T = k => Object.values(hadir[k] || {});
+
   const tot = HDR.map(s =>
     L.reduce((a, k) => a + T(k.id).filter(v => v === s).length, 0)
   );
+
   const totalPeserta = L.reduce((a, k) => a + T(k.id).length, 0);
 
-  $("#main").innerHTML = `
-    <div class="row">
-      <h2 style="margin:0">Laporan</h2>
+  // Ringkasan
+  $("#totalKegiatan").textContent = L.length;
+  $("#totalPeserta").textContent = totalPeserta;
+  $("#totalHadir").textContent = tot[0];
+  $("#totalIzin").textContent = tot[1];
+  $("#totalAlpa").textContent = tot[2];
 
-      <div class="export-menu">
-        <button class="b p" onclick="toggleExport()">Export ▼</button>
-        <div id="exportOptions" class="export-options" hidden>
-          <button onclick="exportPDF()">Export PDF</button>
-          <button onclick="exportExcel()">Export Excel</button>
-        </div>
-        <button class="b" onclick="print()">Print</button>
-      </div>
-    </div>
+  // Filter tanggal
+  $("#lapMulai").value = lapMulai;
+  $("#lapSelesai").value = lapSelesai;
 
-    <div class="filters" style="margin:15px 0">
-      <div>
-        <label for="lapMulai">Dari tanggal</label>
-        <input type="date" id="lapMulai" value="${lapMulai}" onchange="ubahPeriode()">
-      </div>
-      <div>
-        <label for="lapSelesai">Sampai tanggal</label>
-        <input type="date" id="lapSelesai" value="${lapSelesai}" onchange="ubahPeriode()">
-      </div>
-      <button class="b" onclick="resetPeriode()">Reset</button>
-    </div>
+  $("#lapMulai").onchange = ubahPeriode;
+  $("#lapSelesai").onchange = ubahPeriode;
 
-    <div class="stats">
-      <div class="card stat">
-        <span>Total kegiatan</span>
-        <b>${L.length}</b>
-      </div>
-      <div class="card stat">
-        <span>Total peserta</span>
-        <b>${totalPeserta}</b>
-      </div>
-      ${HDR.map((s, i) => `
-        <div class="card stat">
-          <span>Total ${s.toLowerCase()}</span>
-          <b>${tot[i]}</b>
-        </div>
-      `).join("")}
-    </div>
+  // Isi tabel
+  $("#tabelLaporan").innerHTML = L.length
+    ? L.map(k => {
+        const t = T(k.id);
+        const c = s => t.filter(v => v === s).length;
 
-    <div class="card tw" style="padding:0">
-      <table>
-        <tr>
-          <th>Kegiatan</th>
-          <th>Tanggal</th>
-          <th>Status</th>
-          <th>Peserta</th>
-          <th>Hadir</th>
-          <th>Izin</th>
-          <th>Alpa</th>
-          <th>Kehadiran</th>
-        </tr>
-        ${L.map(k => {
-          const t = T(k.id);
-          const c = s => t.filter(v => v === s).length;
-
-          return `
-            <tr>
-              <td>${esc(k.nama)}</td>
-              <td>${tgl(k.tanggal)}</td>
-              <td><span class="tag ${k.status}">${esc(k.status)}</span></td>
-              <td>${t.length}</td>
-              <td>${c("Hadir")}</td>
-              <td>${c("Izin")}</td>
-              <td>${c("Alpa")}</td>
-              <td>${t.length ? Math.round(c("Hadir") / t.length * 100) + "%" : "-"}</td>
-            </tr>
-          `;
-        }).join("")}
-      </table>
-    </div>
-  `;
+        return `
+          <tr>
+            <td>${esc(k.nama)}</td>
+            <td>${tgl(k.tanggal)}</td>
+            <td><span class="tag ${k.status}">${esc(k.status)}</span></td>
+            <td>${t.length}</td>
+            <td>${c("Hadir")}</td>
+            <td>${c("Izin")}</td>
+            <td>${c("Alpa")}</td>
+            <td>${t.length ? Math.round(c("Hadir") / t.length * 100) + "%" : "-"}</td>
+          </tr>
+        `;
+      }).join("")
+    : `<tr><td colspan="8" class="empty">Tidak ada laporan pada periode ini.</td></tr>`;
 }
 
 // Filter berdasarkan tanggal
@@ -105,13 +67,17 @@ function ubahPeriode() {
 
   if (mulai && selesai && selesai < mulai) {
     alert("Tanggal akhir tidak boleh lebih awal dari tanggal awal.");
-    $("#lapSelesai").value = "";
-    lapSelesai = "";
+    $("#lapSelesai").value = lapSelesai;
     return;
   }
 
   lapMulai = mulai;
   lapSelesai = selesai;
+  laporan();
+}
+function resetPeriode() {
+  lapMulai = "";
+  lapSelesai = "";
   laporan();
 }
 

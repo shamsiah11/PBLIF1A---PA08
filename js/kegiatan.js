@@ -85,84 +85,63 @@ ${rows.map(x => `<tr>
   ${Array.from({ length: pages }, (_, i) => `<button class="b ${i + 1 === page ? "on" : ""}" onclick="page=${i + 1};kegiatan()">${i + 1}</button>`).join("")}
   <button class="b" ${page >= pages ? "disabled" : ""} onclick="page++;kegiatan()">&gt;</button></div>`;
 }
+
 function detailKegiatan(id) {
   const x = data.find(d => d.id === id);
   if (!x) return;
 
-  document.body.insertAdjacentHTML("beforeend", `
-        <div class="detail-overlay" id="detailModal"
-             onclick="if(event.target === this) tutupDetail()">
+  $("#detailNama").textContent = x.nama;
 
-            <div class="detail-box">
-                <div class="detail-header">
-                    <h2>Detail Kegiatan</h2>
-                    <button onclick="tutupDetail()">×</button>
-                </div>
+  const status = $("#detailStatus");
+  status.textContent = x.status;
+  status.className = `tag ${x.status}`;
 
-                <h3>${esc(x.nama)}</h3>
+  $("#detailDeskripsi").textContent =
+    x.deskripsi || "Belum ada deskripsi kegiatan.";
 
-                <div class="detail-status">
-                    <span class="tag ${x.status}">
-                        ${esc(x.status)}
-                    </span>
-                </div>
+  $("#detailKategori").textContent = x.kategori;
+  $("#detailTanggal").textContent = tgl(x.tanggal);
+  $("#detailLokasi").textContent = x.lokasi;
+  $("#detailPIC").textContent = x.pic;
+  $("#detailPeserta").textContent = x.peserta;
 
-                <h4>Deskripsi Kegiatan</h4>
-                <p>${esc(x.deskripsi || "Belum ada deskripsi kegiatan.")}</p>
-
-                <h4>Informasi Kegiatan</h4>
-                <div class="detail-info">
-                    <p><b>Kategori:</b> ${esc(x.kategori)}</p>
-                    <p><b>Tanggal:</b> ${tgl(x.tanggal)}</p>
-                    <p><b>Lokasi:</b> ${esc(x.lokasi)}</p>
-                    <p><b>PIC:</b> ${esc(x.pic)}</p>
-                    <p><b>Jumlah Peserta:</b> ${x.peserta}</p>
-                </div>
-
-                <button class="b p" onclick="tutupDetail()">
-                    Tutup
-                </button>
-            </div>
-        </div>
-    `);
+  $("#detailModal").hidden = false;
 }
 
 function tutupDetail() {
-  document.getElementById("detailModal")?.remove();
+   $("#detailModal").hidden = true;
 }
-function form() {
-  const x = data.find(d => d.id === editId) || { nama: "", kategori: "Rapat", tanggal: today(), lokasi: "", status: "Direncanakan", pic: "", peserta: 0, deskripsi: "" };
-  $("#main").innerHTML = `<h2>${editId ? "Edit" : "Tambah"} kegiatan</h2>
-  <div class="card"><div class="grid" id="f">
-   <div><label for="nama">Nama kegiatan</label><input id="nama" value="${esc(x.nama)}"></div>
-      <div><label for="kategori">Kategori</label><select id="kategori"> ${opts(katAll(), x.kategori)}</select></div>
-       <input id="kbaru" hidden placeholder="Nama kategori baru" style="margin-top:8px"></div>
-   <div><label for="tanggal">Tanggal</label><input id="tanggal" type="date" value="${x.tanggal}"></div>
-   <div>
-  <label for="jamMulai">Jam Mulai</label>
-  <input id="jamMulai" type="time"
-         value="${x.jamMulai || ''}">
-</div>
 
-<div>
-  <label for="jamSelesai">Jam Selesai</label>
-  <input id="jamSelesai" type="time"
-         value="${x.jamSelesai || ''}">
-</div>
-   <div><label for="lokasi">Lokasi</label><input id="lokasi" value="${esc(x.lokasi)}"></div>
-   <div><label for="status">Status</label><select id="status">
-  <option value="auto" ${x.status !== "Batal" ? "selected" : ""}>
-    Otomatis berdasarkan tanggal
-  </option>
-  <option value="Batal" ${x.status === "Batal" ? "selected" : ""}>
-    Batal
-  </option>
-</select></div>
-   <div><label for="pic">PIC</label><input id="pic" value="${esc(x.pic)}"></div>
-   <div><label for="peserta">Jumlah peserta</label><input id="peserta" type="number" min="0" value="${x.peserta}"></div>
-   <div class="full"><label for="deskripsi">Deskripsi</label><textarea id="deskripsi" rows="5">${esc(x.deskripsi)}</textarea></div></div>
-   <div id="err" class="mu" style="color:var(--er);margin-top:10px"></div>
-   <div class="act"><button class="b" onclick="go('kegiatan')">Batal</button><button class="b p" onclick="simpan()">Simpan</button></div></div>`;
+function form() {
+  const x = data.find(d => d.id === editId) || {
+    nama: "",
+    kategori: "Rapat",
+    tanggal: today(),
+    jamMulai: "",
+    jamSelesai: "",
+    lokasi: "",
+    status: "Direncanakan",
+    pic: "",
+    peserta: 0,
+    deskripsi: ""
+  };
+
+  $("#judulFormKegiatan").textContent =
+    editId ? "Edit kegiatan" : "Tambah kegiatan";
+
+  $("#nama").value = x.nama;
+  $("#kategori").innerHTML = opts(katAll(), x.kategori);
+  $("#tanggal").value = x.tanggal;
+  $("#jamMulai").value = x.jamMulai || "";
+  $("#jamSelesai").value = x.jamSelesai || "";
+  $("#lokasi").value = x.lokasi;
+  $("#status").value = x.status === "Batal" ? "Batal" : "auto";
+  $("#pic").value = x.pic;
+  $("#peserta").value = x.peserta;
+  $("#deskripsi").value = x.deskripsi;
+
+  $("#kbaru").hidden = true;
+  $("#err").textContent = "";
 }
 
 function simpan() {
@@ -237,50 +216,36 @@ function hapus(id) {
 }
 
 // Menampilkan daftar kategori
+
 function kelolaKategori() {
   if (!isAdmin()) return;
 
-  const daftar = katAll();
+if (view !== "kategori") {
+    go("kategori");
+    return;
+  }
 
-  $("#main").innerHTML = `
-    <div class="row">
-      <h2 style="margin:0">Kelola Kategori</h2>
-      <button class="b p" onclick="tambahKategori()">
-        + Tambah Kategori
-      </button>
-    </div>
+const daftar = katAll();
 
-    <div class="card tw" style="padding:0">
-      <table>
-        <tr>
-          <th>No</th>
-          <th>Nama Kategori</th>
-          <th>Aksi</th>
-        </tr>
-
-        ${daftar.map((nama, i) => `
-          <tr>
-            <td>${i + 1}</td>
-            <td>${esc(nama)}</td>
-            <td>
-              <button class="lk" onclick="editKategori('${encodeURIComponent(nama)}')">
-                Edit
-              </button>
-              |
-              <button class="lk d" onclick="hapusKategori('${encodeURIComponent(nama)}')">
-                Hapus
-              </button>
-            </td>
-          </tr>
-        `).join("")}
-      </table>
-    </div>
-
-    <div class="act" style="margin-top:12px">
-      <button class="b" onclick="kegiatan()">Kembali</button>
-    </div>
-  `;
+  $("#daftarKategori").innerHTML = daftar.map((nama, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${esc(nama)}</td>
+      <td>
+        <button class="lk"
+          onclick="editKategori('${encodeURIComponent(nama)}')">
+          Edit
+        </button>
+        |
+        <button class="lk d"
+          onclick="hapusKategori('${encodeURIComponent(nama)}')">
+          Hapus
+        </button>
+      </td>
+    </tr>
+  `).join("");
 }
+
 
 
 // Tambah kategori

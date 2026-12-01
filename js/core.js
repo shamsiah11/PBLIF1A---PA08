@@ -17,10 +17,64 @@ function ld(k, s) { try { const v = localStorage.getItem(k); if (v) return JSON.
 
 function go(v, id = null) { if (!isAdmin() && !HALAMAN_USER.includes(v)) v = "dashboard"; view = v; editId = id; page = 1; pAdd = false; aEdit = null; render() }
 
-function render() {
-  $("#nav").innerHTML = MENU.filter(m => isAdmin() || HALAMAN_USER.includes(m[0])).map(([k, l]) => `<button class="${(view === k || (view === "form" && k === "kegiatan")) ? "on" : ""}" onclick="go('${k}')">${l}</button>`).join("");
-  ({ dashboard, kegiatan, form, anggota, peserta, laporan }[view] || kosong)();
+async function render() {
+  $("#nav").innerHTML = MENU
+    .filter(m => isAdmin() || HALAMAN_USER.includes(m[0]))
+    .map(([k, l]) => `
+      <button class="${(view === k || (view === "form" && k === "kegiatan")) ? "on" : ""}"
+        onclick="go('${k}')">
+        ${l}
+      </button>
+    `).join("");
+
+  // Halaman yang sudah dipindahkan ke PHP
+  const halamanPHP = {
+    dashboard: "pages/dashboard.php",
+    kegiatan: "pages/kegiatan.php",
+    anggota: "pages/anggota.php",
+    peserta: "pages/peserta.php",
+    laporan: "pages/laporan.php",
+    form: "pages/form_kegiatan.php",
+    kategori: "pages/kategori.php",
+  };
+
+  if (halamanPHP[view]) {
+    try {
+      const response = await fetch(halamanPHP[view]);
+
+      if (!response.ok) throw new Error("Halaman gagal dimuat");
+      
+      $("#main").innerHTML = await response.text();
+      
+      if (view === "kategori") {
+        kelolaKategori();
+      }
+
+      if (view === "dashboard") {
+        dashboard();
+      }
+    } catch (error) {
+      console.error(error);
+      $("#main").innerHTML = `
+        <div class="card empty">
+          Halaman gagal dimuat. Periksa lokasi file PHP.
+        </div>
+      `;
+    }
+
+    return;
+  }
+
+  // mengisi form kegiatan
+  if (view === "form") {
+    form();
+  } else if (view === "kategori") {
+    kelolaKategori();
+  } else {
+    kosong();
+  }
 }
+
 function kosong() {
   const m = MENU.find(m => m[0] === view)[1];
   $("#main").innerHTML = `<h2>${m}</h2><div class="card empty">Halaman ${m} belum tersedia. Mulai dari menu Kegiatan untuk mengelola agenda.</div>`;

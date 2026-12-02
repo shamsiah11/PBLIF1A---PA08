@@ -2,38 +2,9 @@
 <?php
 $jabatan = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Anggota"];
 
-$daftarAnggota = [
-    [
-        "id" => 1,
-        "nama" => "Abas Pratomo",
-        "nim" => "33xxxxx01",
-        "jabatan" => "Ketua",
-        "hp" => "08111111111"
-    ],
-    [
-        "id" => 2,
-        "nama" => "Budi Santoso",
-        "nim" => "33xxxxx02",
-        "jabatan" => "Sekretaris",
-        "hp" => "08222222222"
-    ],
-    [
-        "id" => 3,
-        "nama" => "Cici Lestari",
-        "nim" => "33xxxxx03",
-        "jabatan" => "Anggota",
-        "hp" => "08333333333"
-    ],
-    [
-        "id" => 4,
-        "nama" => "Dedi Kurnia",
-        "nim" => "33xxxxx04",
-        "jabatan" => "Bendahara",
-        "hp" => ""
-    ]
-];
 ?>
 
+<div id="listAnggota">
 <div class="row">
     <h2 style="margin:0">Anggota</h2>
 
@@ -72,38 +43,9 @@ $daftarAnggota = [
             </tr>
         </thead>
 
-        <tbody>
-            <?php foreach ($daftarAnggota as $a): ?>
-                <tr>
-                    <td>
-                        <?= htmlspecialchars($a["nama"]) ?>
-                        <br>
-                        <span class="mu">
-                            <?= htmlspecialchars($a["nim"]) ?>
-                        </span>
-                    </td>
-
-                    <td><?= htmlspecialchars($a["jabatan"]) ?></td>
-
-                    <td>
-                        <?= htmlspecialchars($a["hp"] ?: "-") ?>
-                    </td>
-
-                    <td>
-                        <button class="lk"
-                            onclick="aEdit=<?= $a['id'] ?>;aForm()">
-                            Edit
-                        </button>
-                        |
-                        <button class="lk d"
-                            onclick="aDel(<?= $a['id'] ?>)">
-                            Hapus
-                        </button>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
+        <tbody id="daftarAnggota"></tbody>
     </table>
+</div>
 </div>
 
 <div id="formAnggota" hidden>

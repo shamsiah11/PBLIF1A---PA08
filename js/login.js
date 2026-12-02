@@ -100,3 +100,12 @@ $("#lf").addEventListener("submit", e => {
 
   masuk(a);
 });
+
+// Pulihkan sesi saat halaman dibuka / di-refresh
+const s0 = USERS.find(x => x.u === sesi());
+if (s0) {
+  masuk(s0);
+} else {
+  document.body.classList.add("out");
+  render();
+}

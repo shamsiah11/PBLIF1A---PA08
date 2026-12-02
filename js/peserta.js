@@ -1,7 +1,7 @@
 // Peserta
 
 const HDR = ["Hadir", "Izin", "Alpa"];
-const SEEDH = { 2: { 1: "Hadir", 2: "Izin", 3: "Alpa" } };
+const SEEDH = (window.AGENDOM_SEED || {}).hadir || {};
 let hadir = ld("agenda_hadir", SEEDH), pK = null, pAdd = false;
 const saveH = () => { try { localStorage.setItem("agenda_hadir", JSON.stringify(hadir)) } catch (e) { } };
 function pc(x) { return hadir[x.id] ? Object.keys(hadir[x.id]).length : (+x.peserta || 0) }
@@ -59,30 +59,6 @@ $("#daftarAnggotaPeserta").innerHTML = belum.length
        Semua anggota sudah terdaftar di kegiatan ini.
      </div>`;
      
-  $("#formPeserta").innerHTML = pAdd ? `
-    <div class="card" style="margin-bottom:14px;border-style:dashed">
-      <h3>Pilih anggota</h3>
-
-      ${belum.length ? `
-        ${belum.map(a => `
-          <label class="chk">
-            <input type="checkbox" class="pc" value="${a.id}">
-            ${esc(a.nama)}
-            <span class="mu">${esc(a.nim)}</span>
-          </label>
-        `).join("")}
-
-        <div class="act">
-          <button class="b" onclick="pAdd=false;peserta()">Batal</button>
-          <button class="b p" onclick="pTambah()">Tambahkan</button>
-        </div>
-      ` : `
-        <div class="empty">
-          Semua anggota sudah terdaftar di kegiatan ini.
-        </div>
-      `}
-    </div>
-  ` : "";
 
   // Tabel peserta
   $("#tabelPeserta").innerHTML = ids.length ? `
@@ -125,6 +101,7 @@ $("#daftarAnggotaPeserta").innerHTML = belum.length
 }
 function pTambah() {
   const c = [...document.querySelectorAll(".pc:checked")].map(x => +x.value);
+  if (!c.length) { alert("Pilih minimal satu anggota."); return; }
   hadir[pK] = hadir[pK] || {}; c.forEach(i => hadir[pK][i] = "Hadir"); saveH(); pAdd = false;
   if (c.length) toast(c.length + " peserta ditambahkan"); peserta();
 }

@@ -5,21 +5,12 @@ let KAT = (() => { try { const v = JSON.parse(localStorage.getItem("agenda_kateg
 const saveKat = () => { try { localStorage.setItem("agenda_kategori", JSON.stringify(KAT)) } catch (e) { } };
 // Semua kategori
 const katAll = () => [...new Set([...KAT, ...data.map(d => d.kategori).filter(Boolean)])]; const STS = ["Direncanakan", "Berlangsung", "Selesai", "Batal"];
-const SEED = [
-  { id: 1, nama: "Rapat Anggota", kategori: "Rapat", tanggal: "2026-10-12", lokasi: "Auditorium", status: "Selesai", pic: "Abas", peserta: 30, deskripsi: "Evaluasi program kerja semester ini." },
-  { id: 2, nama: "Seminar IT", kategori: "Seminar", tanggal: "2026-10-20", lokasi: "Technopreneur", status: "Selesai", pic: "Bibu", peserta: 40, deskripsi: "Seminar tren teknologi untuk mahasiswa." },
-  { id: 3, nama: "Rapat Himpunan", kategori: "Rapat", tanggal: "2026-10-28", lokasi: "Depan Technopreneur", status: "Direncanakan", pic: "Abas", peserta: 12, deskripsi: "" },
-  { id: 4, nama: "Bakti Sosial", kategori: "Sosial", tanggal: "2026-11-01", lokasi: "Desa", status: "Direncanakan", pic: "Cici", peserta: 6, deskripsi: "Kegiatan bakti sosial bersama warga." },
-  { id: 5, nama: "Pelatihan", kategori: "Pelatihan", tanggal: "2026-11-02", lokasi: "Auditorium", status: "Direncanakan", pic: "Bibu", peserta: 0, deskripsi: "Pelatihan kepemimpinan pengurus baru." }];
+const DUMMY = window.AGENDOM_SEED || {};
+const SEED = DUMMY.kegiatan || [];
 let data = load(), editId = null, page = 1, F = { kategori: "", status: "", bulan: "", pic: "" }, Q = "";
 // Mengubah status kegiatan secara otomatis
 function updateStatusOtomatis() {
-  const sekarang = new Date();
-  const t = [
-    sekarang.getFullYear(),
-    String(sekarang.getMonth() + 1).padStart(2, "0"),
-    String(sekarang.getDate()).padStart(2, "0")
-  ].join("-");
+  const t = today();
 
   let berubah = false;
 
@@ -52,38 +43,48 @@ function filtered() {
 }
 function kegiatan() {
   updateStatusOtomatis();
-  const L = filtered(), per = 5, pages = Math.max(1, Math.ceil(L.length / per)); page = Math.min(page, pages);
-  const rows = L.slice((page - 1) * per, page * per), pics = [...new Set(data.map(x => x.pic).filter(p => p && p.trim()))];
-  $("#main").innerHTML = `<div class="row">
-  <h2 style="margin:0">Data Kegiatan</h2>
-  ${isAdmin() ? `
-    <div class="act">
-      <button class="b" onclick="kelolaKategori()">Kelola Kategori</button>
-      <button class="b p" onclick="go('form')">Tambah Kegiatan</button>
-    </div>
-  ` : ""}
-</div>
-  <div class="filters" style="margin-bottom:12px">
-   <select aria-label="Kategori" onchange="F.kategori=this.value;page=1;kegiatan()">${opts(katAll(), F.kategori, "Kategori")}</select>
-   <select aria-label="Status" onchange="F.status=this.value;page=1;kegiatan()">${opts(STS, F.status, "Status")}</select>
-   <input type="month" aria-label="Bulan" value="${F.bulan}" onchange="F.bulan=this.value;page=1;kegiatan()">
-<select aria-label="PIC" onchange="F.pic=this.value;page=1;kegiatan()"><option value="" ${!F.pic ? "selected" : ""}>PIC</option>${pics.map(p => `<option value="${esc(p)}" ${F.pic === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
-  <div class="card tw" style="padding:0">${rows.length ? `<table><tr><th>Nama kegiatan</th><th>Kategori</th><th>Tanggal</th>
-<th>Waktu</th><th>Lokasi</th><th>PIC</th><th>Status</th><th>Aksi</th></tr>
-${rows.map(x => `<tr>
-<td>
-    <button class="nama-kegiatan" onclick="detailKegiatan(${x.id})">
-        ${esc(x.nama)}
-    </button>
-</td>
-<td>${esc(x.kategori)}</td>
-<td>${tgl(x.tanggal)}</td><td>${x.jamMulai || '-'} - ${x.jamSelesai || '-'}</td><td>${esc(x.lokasi)}</td>
-<td>${esc(x.pic)}</td>
-<td><span class="tag ${x.status}">${esc(x.status)}</span></td>
-  ${isAdmin() ? `<td><button class="lk" onclick="go('form',${x.id})">Edit</button> | <button class="lk d" onclick="hapus(${x.id})">Hapus</button></td>` : ""}</tr>`).join("")}</table>` : `<div class="empty">Tidak ada kegiatan yang cocok. Ubah filter untuk melihat kegiatan lain.</div>`}</div>
-  <div class="pg"><button class="b" ${page < 2 ? "disabled" : ""} onclick="page--;kegiatan()">&lt;</button>
-  ${Array.from({ length: pages }, (_, i) => `<button class="b ${i + 1 === page ? "on" : ""}" onclick="page=${i + 1};kegiatan()">${i + 1}</button>`).join("")}
-  <button class="b" ${page >= pages ? "disabled" : ""} onclick="page++;kegiatan()">&gt;</button></div>`;
+
+  // isi pilihan filter
+  const pics = [...new Set(data.map(x => x.pic).filter(p => p && p.trim()))];
+  $("#filterKategori").innerHTML = opts(katAll(), F.kategori, "Kategori");
+  $("#filterStatus").innerHTML = opts(STS, F.status, "Status");
+  $("#filterPIC").innerHTML = opts(pics, F.pic, "PIC");
+  $("#filterBulan").value = F.bulan;
+
+  $("#filterKategori").onchange = e => { F.kategori = e.target.value; page = 1; kegiatan(); };
+  $("#filterStatus").onchange = e => { F.status = e.target.value; page = 1; kegiatan(); };
+  $("#filterBulan").onchange = e => { F.bulan = e.target.value; page = 1; kegiatan(); };
+  $("#filterPIC").onchange = e => { F.pic = e.target.value; page = 1; kegiatan(); };
+
+  // data + pagination
+  const L = filtered(), per = 5, pages = Math.max(1, Math.ceil(L.length / per));
+  page = Math.min(page, pages);
+  const rows = L.slice((page - 1) * per, page * per);
+
+  $("#daftarKegiatan").innerHTML = rows.map(x => `
+    <tr>
+      <td><button class="nama-kegiatan" onclick="detailKegiatan(${x.id})">${esc(x.nama)}</button></td>
+      <td>${esc(x.kategori)}</td>
+      <td>${tgl(x.tanggal)}</td>
+      <td>${x.jamMulai || "-"} - ${x.jamSelesai || "-"}</td>
+      <td>${esc(x.lokasi)}</td>
+      <td>${esc(x.pic)}</td>
+      <td><span class="tag ${x.status}">${esc(x.status)}</span></td>
+      ${isAdmin() ? `<td>
+        <button class="lk" onclick="go('form',${x.id})">Edit</button> |
+        <button class="lk d" onclick="hapus(${x.id})">Hapus</button>
+      </td>` : ""}
+    </tr>
+  `).join("");
+
+  $("#kegiatanKosong").hidden = rows.length > 0;
+
+  $("#paging").innerHTML = `
+    <button class="b" ${page < 2 ? "disabled" : ""} onclick="page--;kegiatan()">&lt;</button>
+    ${Array.from({ length: pages }, (_, i) =>
+      `<button class="b ${i + 1 === page ? "on" : ""}" onclick="page=${i + 1};kegiatan()">${i + 1}</button>`).join("")}
+    <button class="b" ${page >= pages ? "disabled" : ""} onclick="page++;kegiatan()">&gt;</button>
+  `;
 }
 
 function detailKegiatan(id) {
@@ -159,6 +160,16 @@ function simpan() {
     jamMulai: v("jamMulai"),
     jamSelesai: v("jamSelesai")
   };
+
+  if (!o.nama || !o.tanggal || !o.lokasi || !o.pic) {
+    $("#err").textContent = "Nama kegiatan, tanggal, lokasi, dan PIC wajib diisi.";
+    return;
+  }
+
+  if (o.jamMulai && o.jamSelesai && o.jamSelesai <= o.jamMulai) {
+    $("#err").textContent = "Jam selesai harus lebih besar dari jam mulai.";
+    return;
+  }
 
   if (o.kategori === "__baru") {
     const nk = v("kbaru");
@@ -345,3 +356,10 @@ function hapusKategori(nama) {
   toast("Kategori berhasil dihapus");
   kelolaKategori();
 }
+
+// Pencarian di header
+$("#q").addEventListener("input", e => {
+  Q = e.target.value;
+  page = 1;
+  if (view !== "kegiatan") go("kegiatan"); else kegiatan();
+});

@@ -1,35 +1,9 @@
 // Anggota
 
 const JAB = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Anggota"];
-const SEEDA = [{ id: 1, nama: "Abas Pratomo", nim: "33xxxxx01", jabatan: "Ketua", hp: "08111111111" }, { id: 2, nama: "Budi Santoso", nim: "33xxxxx02", jabatan: "Sekretaris", hp: "08222222222" }, { id: 3, nama: "Cici Lestari", nim: "33xxxxx03", jabatan: "Anggota", hp: "08333333333" }, { id: 4, nama: "Dedi Kurnia", nim: "33xxxxx04", jabatan: "Bendahara", hp: "" }];
+const SEEDA = (window.AGENDOM_SEED || {}).anggota || [];
 let AG = ld("agenda_anggota", SEEDA), aQ = "", aJ = "", aEdit = null;
 const saveA = () => { try { localStorage.setItem("agenda_anggota", JSON.stringify(AG)) } catch (e) { } };
-
-function anggota() {
-  const cari = $("#cariAnggota");
-  const jabatan = $("#filterJabatan");
-
-  if (cari) {
-    cari.value = aQ;
-
-    cari.oninput = function () {
-      aQ = this.value;
-      aList();
-    };
-  }
-
-  if (jabatan) {
-    jabatan.value = aJ;
-
-    jabatan.onchange = function () {
-      aJ = this.value;
-      aList();
-    };
-  }
-
-  aList();
-}
-
 
 function aForm() {
   const e = AG.find(a => a.id === aEdit) ||
@@ -45,14 +19,14 @@ function aForm() {
   $("#aerr").textContent = "";
 
   $("#formAnggota").hidden = false;
-  $("#al").parentElement.hidden = true;
+  $("#listAnggota").hidden = true;
 
   $("#an").focus();
 }
 
 function anggota() {
   $("#formAnggota").hidden = true;
-$("#al").parentElement.hidden = false;
+$("#listAnggota").hidden = false;
   const cari = $("#cariAnggota");
   const jabatan = $("#filterJabatan");
 
@@ -76,6 +50,27 @@ $("#al").parentElement.hidden = false;
 
   aList();
 }
+function aList() {
+  const q = aQ.toLowerCase();
+  const L = AG.filter(a =>
+    (!aJ || a.jabatan === aJ) &&
+    (!q || (a.nama + a.nim).toLowerCase().includes(q))
+  );
+
+  $("#daftarAnggota").innerHTML = L.length
+    ? L.map(a => `
+      <tr>
+        <td>${esc(a.nama)}<br><span class="mu">${esc(a.nim)}</span></td>
+        <td>${esc(a.jabatan)}</td>
+        <td>${esc(a.hp) || "-"}</td>
+        <td>
+          <button class="lk" onclick="aEdit=${a.id};aForm()">Edit</button> |
+          <button class="lk d" onclick="aDel(${a.id})">Hapus</button>
+        </td>
+      </tr>`).join("")
+    : `<tr><td colspan="4" class="empty">Anggota tidak ditemukan. Ubah pencarian atau tambahkan anggota baru.</td></tr>`;
+}
+
 function aSave() {
   const v = k => $("#" + k).value.trim();
 

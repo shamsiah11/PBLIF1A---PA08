@@ -41,7 +41,7 @@ function dashboard() {
     ? `
       <div style="max-height:300px;overflow-y:auto">
         ${riwayat.map(x => `
-          <div style="padding:12px 0;border-bottom:1px solid var(--bd)">
+          <div style="padding:12px 0;border-bottom:1px solid var(--ln)">
             <b>${esc(x.aksi)}</b>
             <div>${esc(x.detail)}</div>
             <small class="mu">

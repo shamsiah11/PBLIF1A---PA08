@@ -28,22 +28,30 @@
 <nav id="nav" onclick="document.body.classList.remove('nav-open')"></nav>
   <main id="main"></main>
 </div>
-<section id="login" aria-label="Masuk">
-  <div class="card">
-<div class="logo"><img src="Agendom (1).png" alt="logo"></div>
-    <h2>Masuk</h2>
-    <div class="mu">Agendom</div>
-    <form id="lf" novalidate>
-      <div class="f"><label for="lu">Nama pengguna</label><input id="lu" autocomplete="username" autofocus></div>
-      <div class="f"><label for="lp">Kata sandi</label><div class="pw"><input id="lp" type="password" autocomplete="current-password"><button type="button" id="tp" aria-label="Tampilkan kata sandi">Tampilkan</button></div></div>
-      <label class="chk"><input id="lr" type="checkbox"> Ingat saya di perangkat ini</label>
-      <div id="lerr" role="alert"></div>
-      <button class="b p" type="submit" style="width:100%;margin-top:6px">Masuk</button>
-    </form>
-    <div class="hint">Akun contoh: <b>admin</b> / <b>user</b></div>
-  </div>
-</section>
+<?php include 'login.php'; ?>
 <div id="toast" role="status"></div>
+
+<?php
+$seed = [
+    "kegiatan" => [
+        ["id"=>1,"nama"=>"Rapat Anggota","kategori"=>"Rapat","tanggal"=>"2026-10-12","jamMulai"=>"09:00","jamSelesai"=>"11:00","lokasi"=>"Auditorium","pic"=>"Abas","peserta"=>30,"deskripsi"=>"Evaluasi program kerja semester ini","status"=>"Selesai"],
+        ["id"=>2,"nama"=>"Seminar IT","kategori"=>"Seminar","tanggal"=>"2026-10-20","jamMulai"=>"13:00","jamSelesai"=>"15:00","lokasi"=>"Technopreneur","pic"=>"Bibu","peserta"=>40,"deskripsi"=>"Seminar tren teknologi untuk mahasiswa","status"=>"Selesai"],
+        ["id"=>3,"nama"=>"Rapat Himpunan","kategori"=>"Rapat","tanggal"=>"2026-10-28","jamMulai"=>"10:00","jamSelesai"=>"12:00","lokasi"=>"Depan Technopreneur","pic"=>"Abas","peserta"=>12,"deskripsi"=>"Rapat himpunan untuk membahas program kerja","status"=>"Direncanakan"],
+        ["id"=>4,"nama"=>"Bakti Sosial","kategori"=>"Sosial","tanggal"=>"2026-11-01","jamMulai"=>"08:00","jamSelesai"=>"12:00","lokasi"=>"Desa","pic"=>"Cici","peserta"=>20,"deskripsi"=>"Kegiatan bakti sosial di desa","status"=>"Direncanakan"],
+        ["id"=>5,"nama"=>"Pelatihan","kategori"=>"Pelatihan","tanggal"=>"2026-11-02","jamMulai"=>"09:00","jamSelesai"=>"12:00","lokasi"=>"Auditorium","pic"=>"Bibu","peserta"=>0,"deskripsi"=>"Pelatihan keterampilan teknis","status"=>"Direncanakan"],
+    ],
+    "anggota" => [
+        ["id"=>1,"nama"=>"Abas Pratomo","nim"=>"33xxxxx01","jabatan"=>"Ketua","hp"=>"08111111111"],
+        ["id"=>2,"nama"=>"Budi Santoso","nim"=>"33xxxxx02","jabatan"=>"Sekretaris","hp"=>"08222222222"],
+        ["id"=>3,"nama"=>"Cici Lestari","nim"=>"33xxxxx03","jabatan"=>"Anggota","hp"=>"08333333333"],
+        ["id"=>4,"nama"=>"Dedi Kurnia","nim"=>"33xxxxx04","jabatan"=>"Bendahara","hp"=>""],
+    ],
+    "hadir" => [ 2 => [1 => "Hadir", 2 => "Izin", 3 => "Alpa"] ],
+];
+?>
+<script>
+    window.AGENDOM_SEED = <?= json_encode($seed) ?>;
+</script>
 
 <!-- Library export data -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>

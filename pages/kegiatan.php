@@ -1,78 +1,9 @@
 
-<?php
-$daftarKegiatan = [
-    [
-        "id" => 1,
-        "nama" => "Rapat Anggota",
-        "kategori" => "Rapat",
-        "tanggal" => "2026-10-12",
-        "jamMulai" => "09:00",
-        "jamSelesai" => "11:00",
-        "lokasi" => "Auditorium",
-        "pic" => "Abas",
-        "peserta" => 30,
-        "deskripsi" => "Evaluasi program kerja semester ini",
-        "status" => "Selesai"
-    ],
-    [
-        "id" => 2,
-        "nama" => "Seminar IT",
-        "kategori" => "Seminar",
-        "tanggal" => "2026-10-20",
-        "jamMulai" => "13:00",
-        "jamSelesai" => "15:00",
-        "lokasi" => "Technopreneur",
-        "pic" => "Bibu",
-        "peserta" => 40,
-        "deskripsi" => "Seminar tren teknologi untuk mahasiswa",
-        "status" => "Selesai"
-    ],
-    [
-        "id" => 3,
-        "nama" => "Rapat Himpunan",
-        "kategori" => "Rapat",
-        "tanggal" => "2026-10-28",
-        "jamMulai" => "10:00",
-        "jamSelesai" => "12:00",
-        "lokasi" => "Depan Technopreneur",
-        "pic" => "Abas",
-        "peserta" => 12,
-        "deskripsi" => "Rapat himpunan untuk membahas program kerja",
-        "status" => "Direncanakan"
-    ],
-    [
-        "id" => 4,
-        "nama" => "Bakti Sosial",
-        "kategori" => "Sosial",
-        "tanggal" => "2026-11-01",
-        "jamMulai" => "08:00",
-        "jamSelesai" => "12:00",
-        "lokasi" => "Desa",
-        "pic" => "Cici",
-        "peserta" => 20,
-        "deskripsi" => "Kegiatan bakti sosial di desa",
-        "status" => "Direncanakan"
-    ],
-    [
-        "id" => 5,
-        "nama" => "Pelatihan",
-        "kategori" => "Pelatihan",
-        "tanggal" => "2026-11-02",
-        "jamMulai" => "09:00",
-        "jamSelesai" => "12:00",
-        "lokasi" => "Auditorium",
-        "pic" => "Bibu",
-        "peserta" => 0,
-        "deskripsi" => "Pelatihan keterampilan teknis",
-        "status" => "Direncanakan"
-    ]
-];
-?>
 
 <div class="row">
     <h2 style="margin:0">Data Kegiatan</h2>
 
-    <div class="act">
+    <div class="act admin-only">
         <button class="b" onclick="kelolaKategori()">
             Kelola Kategori
         </button>
@@ -84,31 +15,13 @@ $daftarKegiatan = [
 </div>
 
 <div class="filters" style="margin-bottom:12px">
-    <select id="filterKategori" aria-label="Kategori">
-        <option value="">Kategori</option>
-        <option>Rapat</option>
-        <option>Seminar</option>
-        <option>Sosial</option>
-        <option>Pelatihan</option>
-        <option>Lomba</option>
-    </select>
+    <select id="filterKategori" aria-label="Kategori"></select>
 
-    <select id="filterStatus" aria-label="Status">
-        <option value="">Status</option>
-        <option>Direncanakan</option>
-        <option>Berlangsung</option>
-        <option>Selesai</option>
-        <option>Batal</option>
-    </select>
+    <select id="filterStatus" aria-label="Status"></select>
 
     <input type="month" id="filterBulan" aria-label="Bulan">
 
-    <select id="filterPIC" aria-label="PIC">
-        <option value="">PIC</option>
-        <option>Abas</option>
-        <option>Bibu</option>
-        <option>Cici</option>
-    </select>
+    <select id="filterPIC" aria-label="PIC"></select>
 </div>
 
 <div class="card tw" style="padding:0">
@@ -122,53 +35,18 @@ $daftarKegiatan = [
                 <th>Lokasi</th>
                 <th>PIC</th>
                 <th>Status</th>
-                <th>Aksi</th>
+                <th class="admin-only">Aksi</th>
             </tr>
         </thead>
 
-        <tbody>
-            <?php foreach ($daftarKegiatan as $kegiatan): ?>
-                <tr
-                    data-kategori="<?= htmlspecialchars($kegiatan['kategori']) ?>"
-                    data-tanggal="<?= htmlspecialchars($kegiatan['tanggal']) ?>"
-                    data-pic="<?= htmlspecialchars($kegiatan['pic']) ?>"
-                    data-status="<?= htmlspecialchars($kegiatan['status']) ?>"
-                >
-                    <td>
-                        <button class="nama-kegiatan"
-                            onclick="detailKegiatan(<?= $kegiatan['id'] ?>)">
-                            <?= htmlspecialchars($kegiatan['nama']) ?>
-                        </button>
-                    </td>
-
-                    <td><?= htmlspecialchars($kegiatan['kategori']) ?></td>
-                    <td><?= date('d/m/Y', strtotime($kegiatan['tanggal'])) ?></td>
-                    <td><?= htmlspecialchars($kegiatan['jamMulai']) ?> - <?= htmlspecialchars($kegiatan['jamSelesai']) ?></td>
-                    <td><?= htmlspecialchars($kegiatan['lokasi']) ?></td>
-                    <td><?= htmlspecialchars($kegiatan['pic']) ?></td>
-
-                    <td>
-                        <span class="tag <?= htmlspecialchars($kegiatan['status']) ?>">
-                            <?= htmlspecialchars($kegiatan['status']) ?>
-                        </span>
-                    </td>
-
-                    <td>
-                        <button class="lk"
-                            onclick="editKegiatan(<?= $kegiatan['id'] ?>)">
-                            Edit
-                        </button>
-                        |
-                        <button class="lk d"
-                            onclick="hapusKegiatan(<?= $kegiatan['id'] ?>)">
-                            Hapus
-                        </button>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
+        <tbody id="daftarKegiatan"></tbody>
     </table>
+    <div id="kegiatanKosong" class="empty" hidden>
+        Tidak ada kegiatan yang cocok. Ubah filter untuk melihat kegiatan lain.
+    </div>
 </div>
+
+<div class="pg" id="paging"></div>
 
 <!-- Modal Detail Kegiatan -->
 <div class="detail-overlay" id="detailModal" hidden

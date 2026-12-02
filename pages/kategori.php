@@ -28,5 +28,5 @@
 </div>
 
 <div class="act" style="margin-top:12px">
-    <button class="b" onclick="kegiatan()">Kembali</button>
+    <button class="b" onclick="go('kegiatan')">Kembali</button>
 </div>

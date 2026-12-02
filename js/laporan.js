@@ -75,12 +75,6 @@ function ubahPeriode() {
   lapSelesai = selesai;
   laporan();
 }
-function resetPeriode() {
-  lapMulai = "";
-  lapSelesai = "";
-  laporan();
-}
-
 // Reset periode
 function resetPeriode() {
   lapMulai = "";

@@ -408,7 +408,7 @@ th {
     right: 65px;
     margin-top: 5px;
     background: var(--bg);
-    border: 1px solid var(--bd);
+    border: 1px solid var(--ln);
     border-radius: 8px;
     padding: 6px;
     min-width: 140px;
@@ -499,7 +499,7 @@ th {
 }
 
 .nama-kegiatan:hover {
-    color: var(--p);
+    color: var(--ac);
     text-decoration: underline;
 }
 
@@ -753,3 +753,5 @@ input::-ms-clear {
         display: block
     }
 }
+
+[hidden] { display: none !important; }

@@ -10,7 +10,10 @@ let view = "dashboard";                 // halaman aktif
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const tgl = d => { const [y, m, dd] = d.split("-"); return `${dd}/${m}/${y}` };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+};
 function toast(t) { const e = $("#toast"); e.textContent = t; e.className = "s"; setTimeout(() => e.className = "", 2200) }
 function opts(a, v, ph) { return (ph ? `<option value="">${ph}</option>` : "") + a.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("") }
 function ld(k, s) { try { const v = localStorage.getItem(k); if (v) return JSON.parse(v) } catch (e) { } return JSON.parse(JSON.stringify(s)) }
@@ -38,46 +41,36 @@ async function render() {
     kategori: "pages/kategori.php",
   };
 
-  if (halamanPHP[view]) {
-    try {
-      const response = await fetch(halamanPHP[view]);
+  const v = view;
 
-      if (!response.ok) throw new Error("Halaman gagal dimuat");
-      
-      $("#main").innerHTML = await response.text();
-      
-      if (view === "kategori") {
-        kelolaKategori();
-      }
-
-      if (view === "dashboard") {
-        dashboard();
-      }
-    } catch (error) {
-      console.error(error);
-      $("#main").innerHTML = `
-        <div class="card empty">
-          Halaman gagal dimuat. Periksa lokasi file PHP.
-        </div>
-      `;
-    }
-
+  let html;
+  try {
+    const response = await fetch(halamanPHP[v]);
+    if (!response.ok) throw new Error("Halaman gagal dimuat");
+    html = await response.text();
+  } catch (error) {
+    console.error(error);
+    $("#main").innerHTML = `<div class="card empty">Halaman gagal dimuat. Periksa lokasi file PHP.</div>`;
     return;
   }
 
-  // mengisi form kegiatan
-  if (view === "form") {
-    form();
-  } else if (view === "kategori") {
-    kelolaKategori();
-  } else {
-    kosong();
-  }
-}
+  if (v !== view) return;            // pengguna sudah pindah halaman
+  $("#main").innerHTML = html;
 
-function kosong() {
-  const m = MENU.find(m => m[0] === view)[1];
-  $("#main").innerHTML = `<h2>${m}</h2><div class="card empty">Halaman ${m} belum tersedia. Mulai dari menu Kegiatan untuk mengelola agenda.</div>`;
+  // sembunyikan elemen khusus admin untuk role user
+  if (!isAdmin()) document.querySelectorAll("#main .admin-only").forEach(e => e.remove());
+
+  // jalankan JS sesuai halaman
+  const jalankan = {
+    dashboard: dashboard,
+    kegiatan: kegiatan,
+    form: form,
+    kategori: kelolaKategori,
+    anggota: anggota,
+    peserta: peserta,
+    laporan: laporan
+  };
+  jalankan[v]();
 }
 
 // riwayat aktivitas

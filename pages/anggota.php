@@ -36,7 +36,8 @@ $jabatan = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Anggota"];
     <table>
         <thead>
             <tr>
-                <th>Nama</th>
+                <th>NIM</th>
+                <th>Nama</th>    
                 <th>Jabatan</th>
                 <th>No. HP</th>
                 <th>Aksi</th>

@@ -60,7 +60,8 @@ function aList() {
   $("#daftarAnggota").innerHTML = L.length
     ? L.map(a => `
       <tr>
-        <td>${esc(a.nama)}<br><span class="mu">${esc(a.nim)}</span></td>
+        <td>${esc(a.nim)}</td>
+        <td>${esc(a.nama)}</td>
         <td>${esc(a.jabatan)}</td>
         <td>${esc(a.hp) || "-"}</td>
         <td>

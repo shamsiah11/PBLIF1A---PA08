@@ -2,7 +2,7 @@
 $host = "localhost";
 $user = "root";
 $password = "";
-$database = "agenda";
+$database = "agendom";
 
 $conn = mysqli_connect(
     $host,

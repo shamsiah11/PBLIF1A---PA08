@@ -1,4 +1,10 @@
-
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+<body>
 <?php
 $jabatan = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Anggota"];
 
@@ -36,8 +42,8 @@ $jabatan = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Anggota"];
     <table>
         <thead>
             <tr>
-                <th>NIM</th>
-                <th>Nama</th>    
+                
+            <th>Nama</th>    
                 <th>Jabatan</th>
                 <th>No. HP</th>
                 <th>Aksi</th>
@@ -97,3 +103,5 @@ $jabatan = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Anggota"];
         </div>
     </div>
 </div>
+</body>
+</html>

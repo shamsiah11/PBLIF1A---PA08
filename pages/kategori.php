@@ -1,4 +1,10 @@
-
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
 <div class="row">
     <h2 style="margin:0">Kelola Kategori</h2>
 
@@ -30,3 +36,5 @@
 <div class="act" style="margin-top:12px">
     <button class="b" onclick="go('kegiatan')">Kembali</button>
 </div>
+</body>
+</html>

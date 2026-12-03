@@ -1,4 +1,10 @@
-
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+<body>
 
 <div class="row">
     <h2 style="margin:0">Peserta</h2>
@@ -59,3 +65,5 @@
         Simpan kehadiran
     </button>
 </div>
+</body>
+</html>

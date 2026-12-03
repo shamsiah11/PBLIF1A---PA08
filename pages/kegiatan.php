@@ -1,4 +1,10 @@
-
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
 
 <div class="row">
     <h2 style="margin:0">Data Kegiatan</h2>
@@ -79,3 +85,5 @@
         <button class="b p" onclick="tutupDetail()">Tutup</button>
     </div>
 </div>
+</body>
+</html>

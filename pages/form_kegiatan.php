@@ -74,5 +74,6 @@
         <button class="b p" onclick="simpan()">Simpan</button>
     </div>
 </div>
+<script src="js/form_kegiatan.js"></script>
 </body>
 </html>

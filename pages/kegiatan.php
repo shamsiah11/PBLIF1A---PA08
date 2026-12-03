@@ -85,5 +85,6 @@
         <button class="b p" onclick="tutupDetail()">Tutup</button>
     </div>
 </div>
+<script src="js/kegiatan.js"></script>
 </body>
 </html>

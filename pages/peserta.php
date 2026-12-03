@@ -65,5 +65,6 @@
         Simpan kehadiran
     </button>
 </div>
+ <script src="js/peserta.js"></script>
 </body>
 </html>

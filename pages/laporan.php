@@ -89,5 +89,6 @@
         </tbody>
     </table>
 </div>
+<script src="js/laporan.js"></script>
 </body>
 </html>

@@ -103,5 +103,6 @@ $jabatan = ["Ketua", "Wakil Ketua", "Sekretaris", "Bendahara", "Anggota"];
         </div>
     </div>
 </div>
+<script src="js/anggota.js"></script>
 </body>
 </html>

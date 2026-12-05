@@ -1,33 +1,10 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    </head>
-<body>
 <?php
-// Data dummy akun
-$users = [
-    [
-        "u" => "admin",
-        "p" => "admin123",
-        "n" => "Admin",
-        "r" => "admin"
-    ],
-    [
-        "u" => "user",
-        "p" => "user123",
-        "n" => "Mahasiswa",
-        "r" => "user"
-    ]
-];
+/*
+ * Tampilan form masuk. Dipanggil dari agendom.php saat pengguna belum login.
+ * Variabel $galatLogin dan $lamaU disiapkan oleh agendom.php.
+ * Pengecekan nama pengguna dan kata sandi dilakukan di aksi.php (sisi PHP).
+ */
 ?>
-
-<script>
-    // Mengirim data dummy PHP ke JavaScript
-    window.AGENDOM_USERS = <?= json_encode($users) ?>;
-</script>
-
 <section id="login" aria-label="Masuk">
     <div class="card">
         <div class="logo">
@@ -37,33 +14,25 @@ $users = [
         <h2>Masuk</h2>
         <div class="mu">Agendom</div>
 
-        <form id="lf" novalidate>
+        <form id="lf" method="post" action="aksi.php?do=login">
             <div class="f">
                 <label for="lu">Nama pengguna</label>
-                <input id="lu" autocomplete="username" autofocus>
+                <input id="lu" name="u" autocomplete="username" autofocus value="<?= e($lamaU) ?>">
             </div>
 
             <div class="f">
                 <label for="lp">Kata sandi</label>
                 <div class="pw">
-                    <input id="lp" type="password"
-                           autocomplete="current-password">
-                    <button type="button" id="tp"
-                            aria-label="Tampilkan kata sandi">
+                    <input id="lp" name="p" type="password" autocomplete="current-password">
+                    <button type="button" id="tp" aria-label="Tampilkan kata sandi">
                         Tampilkan
                     </button>
                 </div>
             </div>
 
-            <label class="chk">
-                <input id="lr" type="checkbox">
-                Ingat saya di perangkat ini
-            </label>
+            <div id="lerr" role="alert"><?= e($galatLogin) ?></div>
 
-            <div id="lerr" role="alert"></div>
-
-            <button class="b p" type="submit"
-                    style="width:100%;margin-top:6px">
+            <button class="b p" type="submit" style="width:100%;margin-top:6px">
                 Masuk
             </button>
         </form>
@@ -73,6 +42,3 @@ $users = [
         </div>
     </div>
 </section>
-<script src="js/login.js"></script>
-</body>
-</html>

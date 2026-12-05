@@ -755,3 +755,102 @@ input::-ms-clear {
 }
 
 [hidden] { display: none !important; }
+
+/* ===== Halaman dirender PHP: tautan bergaya tombol & form kecil ===== */
+a.b {
+    display: inline-block;
+    font: inherit;
+    border: 1px solid var(--ln);
+    background: var(--sf);
+    color: var(--tx);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    text-decoration: none
+}
+
+a.p {
+    background: var(--ac);
+    border-color: var(--ac);
+    color: #fff;
+    font-weight: 700
+}
+
+:root[data-theme="dark"] a.p {
+    color: #0f1523
+}
+
+@media(prefers-color-scheme:dark) {
+    :root:not([data-theme="light"]) a.p {
+        color: #0f1523
+    }
+}
+
+/* Menu samping (tautan) */
+nav a {
+    display: block;
+    text-align: left;
+    color: var(--sbt);
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 2px;
+    text-decoration: none
+}
+
+nav a.on {
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-weight: 700
+}
+
+nav a:hover {
+    background: rgba(255, 255, 255, .08)
+}
+
+/* Nomor halaman (tautan) */
+.pg a.b,
+.pg span.b {
+    min-width: 36px;
+    text-align: center
+}
+
+.pg a.on {
+    background: var(--tx);
+    color: var(--bg);
+    border-color: var(--tx)
+}
+
+.pg .mati {
+    opacity: .45
+}
+
+/* Tautan Edit */
+a.lk {
+    color: var(--ac);
+    text-decoration: none
+}
+
+a.lk:hover {
+    text-decoration: underline
+}
+
+/* Form kecil di dalam baris/ header */
+form.sebaris {
+    display: inline;
+    margin: 0
+}
+
+header form.sebaris {
+    display: block
+}
+
+/* Pesan galat */
+.galat {
+    color: var(--er);
+    margin-bottom: 14px
+}
+
+.filters .f,
+.filters > div {
+    min-width: 0
+}

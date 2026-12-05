@@ -1,3 +1,55 @@
+<?php
+require_once __DIR__ . '/config/fungsi.php';
+mulai_sesi();
+
+$login = sudah_login();
+
+// Menu sesuai peran: admin melihat semua, user hanya Dashboard dan Kegiatan
+$menu = [
+    'dashboard' => 'Dashboard',
+    'kegiatan' => 'Kegiatan',
+    'anggota' => 'Anggota',
+    'peserta' => 'Peserta',
+    'laporan' => 'Laporan',
+];
+$halamanUser = ['dashboard', 'kegiatan'];
+
+// Halaman yang boleh dibuka (form dan kategori adalah bagian dari menu Kegiatan)
+$halamanSah = ['dashboard', 'kegiatan', 'form', 'kategori', 'anggota', 'peserta', 'laporan'];
+
+$halaman = nilai_get('page');
+if ($halaman === '' || !in_array($halaman, $halamanSah, true)) {
+    $halaman = 'dashboard';
+}
+if (!adalah_admin() && !in_array($halaman, $halamanUser, true)) {
+    $halaman = 'dashboard';
+}
+
+// Nama file halaman (halaman 'form' memakai form_kegiatan.php)
+$berkas = $halaman;
+if ($halaman === 'form') {
+    $berkas = 'form_kegiatan';
+}
+
+// Menu yang menyala
+$menuAktif = $halaman;
+if ($halaman === 'form' || $halaman === 'kategori') {
+    $menuAktif = 'kegiatan';
+}
+
+// Pesan sekali tampil
+$pesan = ambil_pesan();
+$galat = ambil_galat();
+$galatLogin = $_SESSION['galat_login'] ?? '';
+unset($_SESSION['galat_login']);
+$lamaU = $_SESSION['lama_u'] ?? '';
+unset($_SESSION['lama_u']);
+
+$kataCari = '';
+if ($halaman === 'kegiatan') {
+    $kataCari = nilai_get('q');
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,65 +57,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agendom</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap">
-
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="<?= $login ? '' : 'out' ?>">
+
+<?php if (!$login): ?>
+    <?php include __DIR__ . '/login.php'; ?>
+<?php else: ?>
+
 <header>
-  <!-- (hamburger) -->
-<button class="burger" aria-label="Buka menu" aria-expanded="false"
-  onclick="const o=document.body.classList.toggle('nav-open');this.setAttribute('aria-expanded',o)">
-  <!-- Ikon 3 garis -->
-  <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-    <path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
-  </svg>
-</button>
-  <div class="logo"><img src="Agendom (1).png" alt="logo"></div>
-  <h1>Agendom</h1>
-  <input id="q" type="search" placeholder="Pencarian…" aria-label="Pencarian">
-  <div id="usr"><span id="uname"></span><button class="b" onclick="logout()">Keluar</button></div>
+    <button type="button" class="burger" aria-label="Buka menu" aria-expanded="false" data-menu>
+        <!-- Ikon 3 garis -->
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+    </button>
+    <div class="logo"><img src="Agendom (1).png" alt="logo"></div>
+    <h1>Agendom</h1>
+
+    <form method="get" action="agendom.php" class="sebaris">
+        <input type="hidden" name="page" value="kegiatan">
+        <input id="q" name="q" type="search" placeholder="Pencarian…" aria-label="Pencarian" value="<?= e($kataCari) ?>">
+    </form>
+
+    <div id="usr">
+        <span id="uname"><?= e($_SESSION['pengguna']['n']) ?></span>
+        <form method="post" action="aksi.php?do=logout" class="sebaris">
+            <button type="submit" class="b">Keluar</button>
+        </form>
+    </div>
 </header>
+
 <div class="layout">
-  <!-- Menu sidebar -->
-<nav id="nav" onclick="document.body.classList.remove('nav-open')"></nav>
-  <main id="main"></main>
+    <!-- Menu sidebar -->
+    <nav id="nav">
+        <?php foreach ($menu as $kunci => $nama): ?>
+            <?php if (adalah_admin() || in_array($kunci, $halamanUser, true)): ?>
+                <a href="<?= e(buat_url($kunci)) ?>" class="<?= $menuAktif === $kunci ? 'on' : '' ?>"><?= e($nama) ?></a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </nav>
+
+    <main id="main">
+        <?php if ($galat !== ''): ?>
+            <div class="card galat" role="alert"><?= e($galat) ?></div>
+        <?php endif; ?>
+
+        <?php include __DIR__ . '/pages/' . $berkas . '.php'; ?>
+    </main>
 </div>
-<?php include 'login.php'; ?>
-<div id="toast" role="status"></div>
 
-<?php
-$seed = [
-    "kegiatan" => [
-        ["id"=>1,"nama"=>"Rapat Anggota","kategori"=>"Rapat","tanggal"=>"2026-10-12","jamMulai"=>"09:00","jamSelesai"=>"11:00","lokasi"=>"Auditorium","pic"=>"Abas","peserta"=>30,"deskripsi"=>"Evaluasi program kerja semester ini","status"=>"Selesai"],
-        ["id"=>2,"nama"=>"Seminar IT","kategori"=>"Seminar","tanggal"=>"2026-10-20","jamMulai"=>"13:00","jamSelesai"=>"15:00","lokasi"=>"Technopreneur","pic"=>"Bibu","peserta"=>40,"deskripsi"=>"Seminar tren teknologi untuk mahasiswa","status"=>"Selesai"],
-        ["id"=>3,"nama"=>"Rapat Himpunan","kategori"=>"Rapat","tanggal"=>"2026-10-28","jamMulai"=>"10:00","jamSelesai"=>"12:00","lokasi"=>"Depan Technopreneur","pic"=>"Abas","peserta"=>12,"deskripsi"=>"Rapat himpunan untuk membahas program kerja","status"=>"Direncanakan"],
-        ["id"=>4,"nama"=>"Bakti Sosial","kategori"=>"Sosial","tanggal"=>"2026-11-01","jamMulai"=>"08:00","jamSelesai"=>"12:00","lokasi"=>"Desa","pic"=>"Cici","peserta"=>20,"deskripsi"=>"Kegiatan bakti sosial di desa","status"=>"Direncanakan"],
-        ["id"=>5,"nama"=>"Pelatihan","kategori"=>"Pelatihan","tanggal"=>"2026-11-02","jamMulai"=>"09:00","jamSelesai"=>"12:00","lokasi"=>"Auditorium","pic"=>"Bibu","peserta"=>0,"deskripsi"=>"Pelatihan keterampilan teknis","status"=>"Direncanakan"],
-    ],
-    "anggota" => [
-        ["id"=>1,"nama"=>"Abas Pratomo","nim"=>"33xxxxx01","jabatan"=>"Ketua","hp"=>"08111111111"],
-        ["id"=>2,"nama"=>"Budi Santoso","nim"=>"33xxxxx02","jabatan"=>"Sekretaris","hp"=>"08222222222"],
-        ["id"=>3,"nama"=>"Cici Lestari","nim"=>"33xxxxx03","jabatan"=>"Anggota","hp"=>"08333333333"],
-        ["id"=>4,"nama"=>"Dedi Kurnia","nim"=>"33xxxxx04","jabatan"=>"Bendahara","hp"=>""],
-    ],
-    "hadir" => [ 2 => [1 => "Hadir", 2 => "Izin", 3 => "Alpa"] ],
-];
-?>
-<script>
-    window.AGENDOM_SEED = <?= json_encode($seed) ?>;
-</script>
+<?php endif; ?>
 
-<!-- Library export data -->
+<div id="toast" role="status" class="<?= $pesan !== '' ? 's' : '' ?>"><?= e($pesan) ?></div>
+
+<?php if ($login && $halaman === 'laporan'): ?>
+<!-- Library export (dipakai hanya di halaman Laporan) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
-<script src="js/core.js"></script>
-<script src="js/kegiatan.js"></script>
-<script src="js/dashboard.js"></script>
-<script src="js/anggota.js"></script>
-<script src="js/peserta.js"></script>
-<script src="js/laporan.js"></script>
-<script src="js/login.js"></script>
+<?php endif; ?>
+<script src="js/interaksi.js"></script>
 </body>
 </html>

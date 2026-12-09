@@ -17,7 +17,7 @@
  */
 
 date_default_timezone_set('Asia/Jakarta');
-
+require_once __DIR__ . '/koneksi.php';
 // ---------------------------------------------------------------------
 // Daftar tetap
 // ---------------------------------------------------------------------
@@ -78,12 +78,35 @@ function data_awal()
 // ---------------------------------------------------------------------
 function pengguna_cari($username, $password)
 {
-    // Database: SELECT ... FROM pengguna WHERE username = ? (cek password_verify)
-    foreach (akun_semua() as $akun) {
-        if ($akun['u'] === $username && $akun['p'] === $password) {
-            return $akun;
-        }
+    global $conn;
+
+    $sql = "SELECT
+                u.username,
+                u.password,
+                u.role,
+                COALESCE(a.nama, u.username) AS nama
+            FROM `user` u
+            LEFT JOIN anggota a ON u.id_user = a.id_user
+            WHERE u.username = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "s", $username);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $akun = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    if ($akun && $akun['password'] === $password) {
+        return [
+            'u' => $akun['username'],
+            'p' => $akun['password'],
+            'n' => $akun['nama'],
+            'r' => $akun['role']
+        ];
     }
+
     return null;
 }
 
@@ -171,16 +194,19 @@ function kegiatan_hapus($id)
 // ---------------------------------------------------------------------
 function kategori_semua()
 {
-    // Database: SELECT nama FROM kategori (+ kategori yang dipakai kegiatan)
+    global $conn;
+
     $hasil = [];
-    foreach ($_SESSION['db']['kategori'] as $nama) {
-        if (!in_array($nama, $hasil, true)) {
-            $hasil[] = $nama;
-        }
-    }
-    foreach ($_SESSION['db']['kegiatan'] as $k) {
-        if ($k['kategori'] !== '' && !in_array($k['kategori'], $hasil, true)) {
-            $hasil[] = $k['kategori'];
+
+    $sql = "SELECT DISTINCT nama_kategori
+            FROM kategori
+            ORDER BY nama_kategori ASC";
+
+    $query = mysqli_query($conn, $sql);
+
+    if ($query) {
+        while ($row = mysqli_fetch_assoc($query)) {
+            $hasil[] = $row['nama_kategori'];
         }
     }
     return $hasil;
@@ -188,58 +214,88 @@ function kategori_semua()
 
 function kategori_cari($nama)
 {
-    // Mencari tanpa membedakan huruf besar/kecil. Mengembalikan nama yang tersimpan, atau ''.
-    foreach (kategori_semua() as $k) {
-        if (strtolower($k) === strtolower($nama)) {
-            return $k;
-        }
-    }
-    return '';
+   global $conn;
+
+    $sql = "SELECT nama_kategori
+            FROM kategori
+            WHERE LOWER(nama_kategori) = LOWER(?)
+            LIMIT 1";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "s", $nama);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    return $row ? $row['nama_kategori'] : '';
 }
 
 function kategori_tambah($nama)
 {
-    // Database: INSERT INTO kategori (nama) VALUES (?)
-    $_SESSION['db']['kategori'] = kategori_semua();
-    $_SESSION['db']['kategori'][] = $nama;
+    global $conn;
+
+    $sql = "INSERT INTO kategori (nama_kategori)
+            VALUES (?)";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "s", $nama);
+    mysqli_stmt_execute($stmt);
+
+    mysqli_stmt_close($stmt);
 }
 
 function kategori_ubah($lama, $baru)
 {
-    // Database: UPDATE kategori SET nama = ? ... ; UPDATE kegiatan SET kategori = ? WHERE kategori = ?
-    $daftar = [];
-    foreach (kategori_semua() as $k) {
-        $daftar[] = ($k === $lama) ? $baru : $k;
-    }
-    $_SESSION['db']['kategori'] = $daftar;
+   global $conn;
 
-    foreach ($_SESSION['db']['kegiatan'] as $i => $k) {
-        if ($k['kategori'] === $lama) {
-            $_SESSION['db']['kegiatan'][$i]['kategori'] = $baru;
-        }
-    }
+    $sql = "UPDATE kategori
+            SET nama_kategori = ?
+            WHERE nama_kategori = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "ss", $baru, $lama);
+    mysqli_stmt_execute($stmt);
+
+    mysqli_stmt_close($stmt);
 }
 
 function kategori_dipakai($nama)
 {
-    foreach ($_SESSION['db']['kegiatan'] as $k) {
-        if ($k['kategori'] === $nama) {
-            return true;
-        }
-    }
-    return false;
+    global $conn;
+
+    $sql = "SELECT COUNT(*) AS total
+            FROM kegiatan k
+            JOIN kategori kat
+            ON k.id_kategori = kat.id_kategori
+            WHERE kat.nama_kategori = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "s", $nama);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    return (int) $row['total'] > 0;
 }
 
 function kategori_hapus($nama)
 {
-    // Database: DELETE FROM kategori WHERE nama = ?
-    $sisa = [];
-    foreach ($_SESSION['db']['kategori'] as $k) {
-        if ($k !== $nama) {
-            $sisa[] = $k;
-        }
-    }
-    $_SESSION['db']['kategori'] = $sisa;
+     global $conn;
+
+    $sql = "DELETE FROM kategori
+            WHERE nama_kategori = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "s", $nama);
+    mysqli_stmt_execute($stmt);
+
+    mysqli_stmt_close($stmt);
 }
 
 // ---------------------------------------------------------------------

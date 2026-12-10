@@ -191,7 +191,7 @@ function aksi_anggota_simpan()
         'nama' => nilai_post('nama'),
         'nim' => nilai_post('nim'),
         'jabatan' => nilai_post('jabatan'),
-        'hp' => nilai_post('hp'),
+        'no_hp' => nilai_post('no_hp'),
     ];
 
     $kembali = buat_url('anggota', ['form' => '1']);

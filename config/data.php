@@ -43,8 +43,8 @@ function akun_semua()
 {
     // Tabel database yang cocok: pengguna (username, password, nama, role)
     return [
-        ['u' => 'admin', 'p' => 'admin123', 'n' => 'Admin', 'r' => 'admin'],
-        ['u' => 'user', 'p' => 'user123', 'n' => 'Mahasiswa', 'r' => 'user'],
+        ['u' => 'admin', 'p' => 'admin123', 'n' => 'Admin', 'r' => 'admin', 'id' => 1],
+        ['u' => 'user', 'p' => 'user123', 'n' => 'Mahasiswa', 'r' => 'user', 'id' => 2],
     ];
 }
 
@@ -61,9 +61,9 @@ function data_awal()
         'kategori' => ['Rapat', 'Seminar', 'Sosial', 'Pelatihan', 'Lomba'],
         'anggota' => [
             ['id' => 1, 'nama' => 'Abas Pratomo', 'nim' => '33xxxxx01', 'jabatan' => 'Ketua', 'hp' => '08111111111'],
-            ['id' => 2, 'nama' => 'Budi Santoso', 'nim' => '33xxxxx02', 'jabatan' => 'Sekretaris', 'hp' => '08222222222'],
-            ['id' => 3, 'nama' => 'Cici Lestari', 'nim' => '33xxxxx03', 'jabatan' => 'Anggota', 'hp' => '08333333333'],
-            ['id' => 4, 'nama' => 'Dedi Kurnia', 'nim' => '33xxxxx04', 'jabatan' => 'Bendahara', 'hp' => ''],
+            ['id' => 2, 'nama' => 'Budi Santoso', 'nim' => '33xxxxx02', 'jabatan' => 'Sekretaris', 'no_hp' => '08222222222'],
+            ['id' => 3, 'nama' => 'Cici Lestari', 'nim' => '33xxxxx03', 'jabatan' => 'Anggota', 'no_hp' => '08333333333'],
+            ['id' => 4, 'nama' => 'Dedi Kurnia', 'nim' => '33xxxxx04', 'jabatan' => 'Bendahara', 'no_hp' => ''],
         ],
         // kehadiran: id kegiatan => [id anggota => status kehadiran]
         'hadir' => [
@@ -81,6 +81,7 @@ function pengguna_cari($username, $password)
     global $conn;
 
     $sql = "SELECT
+                u.id_user,  
                 u.username,
                 u.password,
                 u.role,
@@ -100,6 +101,7 @@ function pengguna_cari($username, $password)
 
     if ($akun && $akun['password'] === $password) {
         return [
+            'id' => (int) $akun['id_user'],
             'u' => $akun['username'],
             'p' => $akun['password'],
             'n' => $akun['nama'],
@@ -118,10 +120,22 @@ function status_otomatis($kegiatan, $hariIni)
     if ($kegiatan['status'] === 'Batal') {
         return 'Batal';
     }
-    if ($kegiatan['tanggal'] > $hariIni) {
+
+     $sekarang = date('H:i:s');
+    $tanggal = $kegiatan['tanggal'];
+    $jamMulai = $kegiatan['jamMulai'];
+    $jamSelesai = $kegiatan['jamSelesai'];
+
+    if ($tanggal > $hariIni) {
         return 'Direncanakan';
     }
-    if ($kegiatan['tanggal'] === $hariIni) {
+    if ($tanggal < $hariIni) {
+        return 'Selesai';
+    }
+    if ($sekarang < $jamMulai) {
+        return 'Direncanakan';
+    }
+    if ($sekarang <= $jamSelesai) {
         return 'Berlangsung';
     }
     return 'Selesai';
@@ -129,19 +143,47 @@ function status_otomatis($kegiatan, $hariIni)
 
 function kegiatan_semua()
 {
-    // Database: SELECT * FROM kegiatan (status dihitung dari tanggal, kecuali 'Batal')
+global $conn;
+
     $hasil = [];
     $hariIni = date('Y-m-d');
-    foreach ($_SESSION['db']['kegiatan'] as $k) {
-        $k['status'] = status_otomatis($k, $hariIni);
-        $hasil[] = $k;
+
+    $sql = "SELECT 
+                k.id_kegiatan AS id,
+                k.nama_kegiatan AS nama,
+                kat.nama_kategori AS kategori,
+                k.tanggal,
+                k.jamMulai,
+                k.jamSelesai,
+                k.lokasi,
+                k.pic,
+                k.jml_peserta AS peserta,
+                k.deskripsi,
+                k.status
+            FROM kegiatan k
+            JOIN kategori kat
+                ON k.id_kategori = kat.id_kategori
+            ORDER BY k.tanggal ASC";
+
+    $query = mysqli_query($conn, $sql);
+
+    if ($query) {
+        while ($row = mysqli_fetch_assoc($query)) {
+            $row['id'] = (int) $row['id'];
+            $row['peserta'] = (int) $row['peserta'];
+            $row['status'] = status_otomatis($row, $hariIni);
+
+            $hasil[] = $row;
+        }
     }
+
     return $hasil;
 }
 
 function kegiatan_cari($id)
 {
-    // Database: SELECT * FROM kegiatan WHERE id = ?
+    $id = (int) $id;
+
     foreach (kegiatan_semua() as $k) {
         if ($k['id'] === $id) {
             return $k;
@@ -152,41 +194,129 @@ function kegiatan_cari($id)
 
 function kegiatan_simpan($data, $id)
 {
-    // $id = 0 -> tambah baru; $id > 0 -> ubah. Mengembalikan id, atau 0 jika gagal.
-    // Database: INSERT INTO kegiatan ... / UPDATE kegiatan SET ... WHERE id = ?
-    if ($id > 0) {
-        foreach ($_SESSION['db']['kegiatan'] as $i => $k) {
-            if ($k['id'] === $id) {
-                $data['id'] = $id;
-                $_SESSION['db']['kegiatan'][$i] = $data;
-                return $id;
-            }
-        }
+   global $conn;
+
+    $id = (int) $id;
+
+    $nama = $data['nama'] ?? '';
+    $kategori = $data['kategori'] ?? '';
+    $tanggal = $data['tanggal'] ?? '';
+    $jamMulai = $data['jamMulai'] ?? '';
+    $jamSelesai = $data['jamSelesai'] ?? '';
+    $lokasi = $data['lokasi'] ?? '';
+    $pic = $data['pic'] ?? '';
+    $peserta = (int) ($data['peserta'] ?? 0);
+    $deskripsi = $data['deskripsi'] ?? '';
+    $status = $data['status'] ?? 'Direncanakan';
+
+    // Cari ID kategori berdasarkan nama kategori
+    $sqlKategori = "SELECT id_kategori
+                    FROM kategori
+                    WHERE nama_kategori = ?
+                    LIMIT 1";
+
+    $stmtKategori = mysqli_prepare($conn, $sqlKategori);
+    mysqli_stmt_bind_param($stmtKategori, "s", $kategori);
+    mysqli_stmt_execute($stmtKategori);
+
+    $hasilKategori = mysqli_stmt_get_result($stmtKategori);
+    $rowKategori = mysqli_fetch_assoc($hasilKategori);
+
+    mysqli_stmt_close($stmtKategori);
+
+    if (!$rowKategori) {
         return 0;
     }
 
-    $maks = 0;
-    foreach ($_SESSION['db']['kegiatan'] as $k) {
-        if ($k['id'] > $maks) {
-            $maks = $k['id'];
-        }
+    $idKategori = (int) $rowKategori['id_kategori'];
+
+    if ($id > 0) {
+        $sql = "UPDATE kegiatan SET
+                    id_kategori = ?,
+                    nama_kegiatan = ?,
+                    tanggal = ?,
+                    jamMulai = ?,
+                    jamSelesai = ?,
+                    lokasi = ?,
+                    pic = ?,
+                    jml_peserta = ?,
+                    status = ?,
+                    deskripsi = ?
+                WHERE id_kegiatan = ?";
+
+        $stmt = mysqli_prepare($conn, $sql);
+
+        mysqli_stmt_bind_param(
+            $stmt,
+            "issssssissi",
+            $idKategori,
+            $nama,
+            $tanggal,
+            $jamMulai,
+            $jamSelesai,
+            $lokasi,
+            $pic,
+            $peserta,
+            $status,
+            $deskripsi,
+            $id
+        );
+
+        $berhasil = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        return $berhasil ? $id : 0;
     }
-    $data['id'] = $maks + 1;
-    $_SESSION['db']['kegiatan'][] = $data;
-    return $data['id'];
+
+    $sql = "INSERT INTO kegiatan
+                (id_kategori, nama_kegiatan, tanggal, jamMulai, jamSelesai,
+                 lokasi, pic, jml_peserta, status, deskripsi)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+    $stmt = mysqli_prepare($conn, $sql);
+
+    mysqli_stmt_bind_param(
+        $stmt,
+        "issssssiss",
+        $idKategori,
+        $nama,
+        $tanggal,
+        $jamMulai,
+        $jamSelesai,
+        $lokasi,
+        $pic,
+        $peserta,
+        $status,
+        $deskripsi
+    );
+
+    $berhasil = mysqli_stmt_execute($stmt);
+    $idBaru = $berhasil ? mysqli_insert_id($conn) : 0;
+
+    mysqli_stmt_close($stmt);
+
+    return $idBaru;
 }
 
 function kegiatan_hapus($id)
 {
-    // Database: DELETE FROM kegiatan WHERE id = ? (kehadirannya ikut terhapus)
-    $sisa = [];
-    foreach ($_SESSION['db']['kegiatan'] as $k) {
-        if ($k['id'] !== $id) {
-            $sisa[] = $k;
-        }
-    }
-    $_SESSION['db']['kegiatan'] = $sisa;
+   global $conn;
+
+    $id = (int) $id;
+
+    $sql = "DELETE FROM kegiatan
+            WHERE id_kegiatan = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+
+    $berhasil = mysqli_stmt_execute($stmt);
+
+    mysqli_stmt_close($stmt);
+
     unset($_SESSION['db']['hadir'][$id]);
+
+    return $berhasil;
 }
 
 // ---------------------------------------------------------------------
@@ -303,13 +433,36 @@ function kategori_hapus($nama)
 // ---------------------------------------------------------------------
 function anggota_semua()
 {
-    // Database: SELECT * FROM anggota
-    return $_SESSION['db']['anggota'];
+   global $conn;
+
+    $hasil = [];
+
+    $sql = "SELECT
+                id_anggota AS id,
+                nim,
+                nama,
+                jabatan,
+                no_hp
+            FROM anggota
+            ORDER BY nama ASC";
+
+    $query = mysqli_query($conn, $sql);
+
+    if ($query) {
+        while ($row = mysqli_fetch_assoc($query)) {
+            $row['id'] = (int) $row['id'];
+            $hasil[] = $row;
+        }
+    }
+
+    return $hasil;
 }
 
 function anggota_cari($id)
 {
-    foreach ($_SESSION['db']['anggota'] as $a) {
+    $id = (int) $id;
+
+    foreach (anggota_semua() as $a) {
         if ($a['id'] === $id) {
             return $a;
         }
@@ -319,54 +472,110 @@ function anggota_cari($id)
 
 function anggota_nim_dipakai($nim, $kecualiId)
 {
-    foreach ($_SESSION['db']['anggota'] as $a) {
-        if ($a['nim'] === $nim && $a['id'] !== $kecualiId) {
-            return true;
-        }
-    }
-    return false;
+    global $conn;
+
+    $kecualiId = (int) $kecualiId;
+
+    $sql = "SELECT COUNT(*) AS total
+            FROM anggota
+            WHERE nim = ?
+            AND id_anggota != ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+
+    mysqli_stmt_bind_param($stmt, "si", $nim, $kecualiId);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    return (int) $row['total'] > 0;
 }
 
 function anggota_simpan($data, $id)
 {
-    // $id = 0 -> tambah baru; $id > 0 -> ubah.
-    // Database: INSERT INTO anggota ... / UPDATE anggota SET ... WHERE id = ?
+    global $conn;
+
+    $id = (int) $id;
+
+    $nama = $data['nim'] ?? '';
+    $nim = $data['nama'] ?? '';
+    $jabatan = $data['jabatan'] ?? '';
+    $noHp = $data['no_hp'] ?? ($data['no_hp'] ?? '');
+
     if ($id > 0) {
-        foreach ($_SESSION['db']['anggota'] as $i => $a) {
-            if ($a['id'] === $id) {
-                $data['id'] = $id;
-                $_SESSION['db']['anggota'][$i] = $data;
-                return $id;
-            }
-        }
-        return 0;
+        $sql = "UPDATE anggota
+                SET nim = ?,
+                    nama = ?,
+                    jabatan = ?,
+                    no_hp = ?
+                WHERE id_anggota = ?";
+
+        $stmt = mysqli_prepare($conn, $sql);
+
+        mysqli_stmt_bind_param(
+            $stmt,
+            "ssssi",
+            $nim,
+            $nama,
+            $jabatan,
+            $noHp,
+            $id
+        );
+
+        $berhasil = mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+
+        return $berhasil ? $id : 0;
     }
 
-    $maks = 0;
-    foreach ($_SESSION['db']['anggota'] as $a) {
-        if ($a['id'] > $maks) {
-            $maks = $a['id'];
-        }
-    }
-    $data['id'] = $maks + 1;
-    $_SESSION['db']['anggota'][] = $data;
-    return $data['id'];
+    $sql = "INSERT INTO anggota
+                (nim, nama, jabatan, no_hp)
+            VALUES (?, ?, ?, ?)";
+
+    $stmt = mysqli_prepare($conn, $sql);
+
+    mysqli_stmt_bind_param(
+        $stmt,
+        "ssss",
+        $nim,
+        $nama,
+        $jabatan,
+        $noHp
+    );
+
+    $berhasil = mysqli_stmt_execute($stmt);
+    $idBaru = $berhasil ? mysqli_insert_id($conn) : 0;
+
+    mysqli_stmt_close($stmt);
+
+    return $idBaru;
 }
 
 function anggota_hapus($id)
 {
-    // Database: DELETE FROM anggota WHERE id = ? (kehadirannya ikut terhapus)
-    $sisa = [];
-    foreach ($_SESSION['db']['anggota'] as $a) {
-        if ($a['id'] !== $id) {
-            $sisa[] = $a;
-        }
-    }
-    $_SESSION['db']['anggota'] = $sisa;
+    global $conn;
 
+    $id = (int) $id;
+
+    $sql = "DELETE FROM anggota
+            WHERE id_anggota = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+
+    $berhasil = mysqli_stmt_execute($stmt);
+
+    mysqli_stmt_close($stmt);
+
+    // Bersihkan data kehadiran lama di session
     foreach ($_SESSION['db']['hadir'] as $kid => $daftar) {
         unset($_SESSION['db']['hadir'][$kid][$id]);
     }
+
+    return $berhasil;
 }
 
 // ---------------------------------------------------------------------
@@ -374,32 +583,130 @@ function anggota_hapus($id)
 // ---------------------------------------------------------------------
 function hadir_untuk($idKegiatan)
 {
-    // Mengembalikan [id anggota => status] untuk satu kegiatan.
-    // Database: SELECT id_anggota, status FROM peserta WHERE id_kegiatan = ?
-    return $_SESSION['db']['hadir'][$idKegiatan] ?? [];
+     global $conn;
+
+    $hasil = [];
+    $idKegiatan = (int) $idKegiatan;
+
+    $sql = "SELECT id_anggota, kehadiran
+            FROM peserta
+            WHERE id_kegiatan = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $idKegiatan);
+    mysqli_stmt_execute($stmt);
+
+    $query = mysqli_stmt_get_result($stmt);
+
+    while ($row = mysqli_fetch_assoc($query)) {
+        $hasil[(int) $row['id_anggota']] = $row['kehadiran'];
+    }
+
+    mysqli_stmt_close($stmt);
+
+    return $hasil;
 }
 
 function hadir_set($idKegiatan, $idAnggota, $status)
 {
-    // Database: INSERT ... ON DUPLICATE KEY UPDATE status = ?
-    if (!isset($_SESSION['db']['hadir'][$idKegiatan])) {
-        $_SESSION['db']['hadir'][$idKegiatan] = [];
+     global $conn;
+
+    $idKegiatan = (int) $idKegiatan;
+    $idAnggota = (int) $idAnggota;
+
+    // Periksa apakah data peserta sudah ada
+    $sql = "SELECT id_peserta
+            FROM peserta
+            WHERE id_kegiatan = ?
+            AND id_anggota = ?
+            LIMIT 1";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "ii", $idKegiatan, $idAnggota);
+    mysqli_stmt_execute($stmt);
+
+    $query = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($query);
+
+    mysqli_stmt_close($stmt);
+
+    if ($row) {
+        // Jika sudah ada, perbarui kehadiran
+        $sql = "UPDATE peserta
+                SET kehadiran = ?
+                WHERE id_kegiatan = ?
+                AND id_anggota = ?";
+
+        $stmt = mysqli_prepare($conn, $sql);
+        mysqli_stmt_bind_param(
+            $stmt,
+            "sii",
+            $status,
+            $idKegiatan,
+            $idAnggota
+        );
+    } else {
+        // Jika belum ada, tambahkan peserta
+        $sql = "INSERT INTO peserta
+                    (id_kegiatan, id_anggota, kehadiran)
+                VALUES (?, ?, ?)";
+
+        $stmt = mysqli_prepare($conn, $sql);
+        mysqli_stmt_bind_param(
+            $stmt,
+            "iis",
+            $idKegiatan,
+            $idAnggota,
+            $status
+        );
     }
-    $_SESSION['db']['hadir'][$idKegiatan][$idAnggota] = $status;
+
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
 }
 
 function hadir_hapus($idKegiatan, $idAnggota)
-{
-    // Database: DELETE FROM peserta WHERE id_kegiatan = ? AND id_anggota = ?
-    unset($_SESSION['db']['hadir'][$idKegiatan][$idAnggota]);
+{global $conn;
+
+    $idKegiatan = (int) $idKegiatan;
+    $idAnggota = (int) $idAnggota;
+
+    $sql = "DELETE FROM peserta
+            WHERE id_kegiatan = ?
+            AND id_anggota = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "ii", $idKegiatan, $idAnggota);
+
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
 }
 
 function jumlah_peserta($kegiatan)
 {
-    // Jika sudah ada daftar peserta, pakai jumlahnya; kalau belum, pakai angka isian kegiatan.
-    if (isset($_SESSION['db']['hadir'][$kegiatan['id']])) {
-        return count($_SESSION['db']['hadir'][$kegiatan['id']]);
+   global $conn;
+
+    $idKegiatan = (int) $kegiatan['id'];
+
+    $sql = "SELECT COUNT(*) AS total
+            FROM peserta
+            WHERE id_kegiatan = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $idKegiatan);
+    mysqli_stmt_execute($stmt);
+
+    $query = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($query);
+
+    mysqli_stmt_close($stmt);
+
+    $total = (int) $row['total'];
+
+    if ($total > 0) {
+        return $total;
     }
+
     return (int) $kegiatan['peserta'];
 }
 
@@ -408,23 +715,60 @@ function jumlah_peserta($kegiatan)
 // ---------------------------------------------------------------------
 function aktivitas_catat($aksi, $detail)
 {
-    // Database: INSERT INTO aktivitas (aksi, detail, pelaku, waktu) VALUES (?, ?, ?, NOW())
-    $pelaku = 'Pengguna';
-    if (isset($_SESSION['pengguna'])) {
-        $pelaku = $_SESSION['pengguna']['n'];
+   global $conn;
+
+    // Ambil ID pengguna yang sedang login
+    $idUser = $_SESSION['pengguna']['id'] ?? null;
+
+    // Simpan riwayat aktivitas ke database
+    if ($idUser === null) {
+        return;
     }
-    $baru = [
-        'aksi' => $aksi,
-        'detail' => $detail,
-        'pelaku' => $pelaku,
-        'waktu' => date('Y-m-d H:i:s'),
-    ];
-    array_unshift($_SESSION['db']['aktivitas'], $baru);
-    $_SESSION['db']['aktivitas'] = array_slice($_SESSION['db']['aktivitas'], 0, 200);
+
+    $idUser = (int) $idUser;
+
+    $sql = "INSERT INTO riwayat
+                (id_user, aktivitas, detail, waktu)
+            VALUES (?, ?, ?, NOW())";
+
+    $stmt = mysqli_prepare($conn, $sql);
+
+    mysqli_stmt_bind_param(
+        $stmt,
+        "iss",
+        $idUser,
+        $aksi,
+        $detail
+    );
+
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
 }
 
 function aktivitas_semua()
 {
-    // Database: SELECT * FROM aktivitas ORDER BY waktu DESC LIMIT 200
-    return $_SESSION['db']['aktivitas'];
+    global $conn;
+
+    $hasil = [];
+
+    $sql = "SELECT
+                r.aktivitas AS aksi,
+                r.detail,
+                u.username AS pelaku,
+                r.waktu
+            FROM riwayat r
+            LEFT JOIN user u
+                ON r.id_user = u.id_user
+            ORDER BY r.waktu DESC
+            LIMIT 200";
+
+    $query = mysqli_query($conn, $sql);
+
+    if ($query) {
+        while ($row = mysqli_fetch_assoc($query)) {
+            $hasil[] = $row;
+        }
+    }
+
+    return $hasil;
 }

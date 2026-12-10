@@ -24,7 +24,7 @@ $e = [
     'nama' => '',
     'nim' => '',
     'jabatan' => '',
-    'hp' => '',
+    'no_hp' => '',
 ];
 if ($idEdit > 0) {
     $anggotaEdit = anggota_cari($idEdit);
@@ -32,7 +32,7 @@ if ($idEdit > 0) {
         $e['nama'] = $anggotaEdit['nama'];
         $e['nim'] = $anggotaEdit['nim'];
         $e['jabatan'] = $anggotaEdit['jabatan'];
-        $e['hp'] = $anggotaEdit['hp'];
+        $e['no_hp'] = $anggotaEdit['no_hp'];
     } else {
         $idEdit = 0;
         $bukaForm = false;
@@ -99,7 +99,7 @@ if (is_array($lama)) {
 
                         <td><?= e($a['jabatan']) ?></td>
 
-                        <td><?= e(tampil($a['hp'])) ?></td>
+                        <td><?= e(tampil($a['no_hp'])) ?></td>
 
                         <td>
                             <a class="lk" href="<?= e(buat_url('anggota', ['edit' => $a['id']])) ?>">Edit</a>
@@ -149,7 +149,7 @@ if (is_array($lama)) {
 
             <div>
                 <label for="ahp">No. HP</label>
-                <input id="ahp" name="hp" placeholder="Contoh: 08xx" value="<?= e($e['hp']) ?>">
+                <input id="ahp" name="no_hp" placeholder="Contoh: 08xx" value="<?= e($e['no_hp']) ?>">
             </div>
         </div>
 

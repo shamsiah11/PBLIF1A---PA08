@@ -1,4 +1,8 @@
 <?php
+if (!isset($_SESSION['pengguna'])) {
+    header("Location: login.php");
+    exit();
+}
 // Semua angka dihitung di sini (PHP); tidak ada JavaScript yang mengolah data.
 $semua = kegiatan_semua();
 $hariIni = date('Y-m-d');

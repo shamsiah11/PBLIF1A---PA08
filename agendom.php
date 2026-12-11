@@ -2,6 +2,11 @@
 require_once __DIR__ . '/config/fungsi.php';
 mulai_sesi();
 
+if (!sudah_login()) {
+    header('Location: login.php');
+    exit;
+}
+
 $login = sudah_login();
 
 // Menu sesuai peran: admin melihat semua, user hanya Dashboard dan Kegiatan
@@ -40,7 +45,7 @@ if ($halaman === 'form' || $halaman === 'kategori') {
 // Pesan sekali tampil
 $pesan = ambil_pesan();
 $galat = ambil_galat();
-$galatLogin = $_SESSION['galat_login'] ?? '';
+$error = $_SESSION['galat_login'] ?? '';
 unset($_SESSION['galat_login']);
 $lamaU = $_SESSION['lama_u'] ?? '';
 unset($_SESSION['lama_u']);

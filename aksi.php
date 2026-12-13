@@ -39,6 +39,45 @@ function aksi_logout()
     unset($_SESSION['pengguna']);
     alihkan('agendom.php');
 }
+function aksi_profil_password()
+{
+    global $conn;
+
+    $passwordLama = $_POST['password_lama'] ?? '';
+    $passwordBaru = $_POST['password_baru'] ?? '';
+    $konfirmasi = $_POST['konfirmasi_password'] ?? '';
+
+    $idUser = (int) $_SESSION['pengguna']['id'];
+
+    $data = mysqli_query($conn, "SELECT password FROM user WHERE id_user = $idUser");
+    $akun = mysqli_fetch_assoc($data);
+
+    if (!$akun || $passwordLama !== $akun['password']) {
+        galat('Kata sandi lama tidak sesuai.');
+        alihkan(buat_url('profil'));
+    }
+
+    if ($passwordBaru === '' || strlen($passwordBaru) < 6) {
+        galat('Kata sandi baru minimal 6 karakter.');
+        alihkan(buat_url('profil'));
+    }
+
+    if ($passwordBaru !== $konfirmasi) {
+        galat('Konfirmasi kata sandi tidak cocok.');
+        alihkan(buat_url('profil'));
+    }
+
+    $passwordBaru = mysqli_real_escape_string($conn, $passwordBaru);
+
+    mysqli_query($conn, "UPDATE user SET password = '$passwordBaru' WHERE id_user = $idUser");
+
+    $_SESSION['pengguna']['p'] = $passwordBaru;
+
+    aktivitas_catat('Mengubah kata sandi', 'Kata sandi akun diperbarui');
+
+    pesan('Kata sandi berhasil diperbarui.');
+    alihkan(buat_url('profil'));
+}
 
 // ---------------------------------------------------------------------
 // Kegiatan
@@ -328,6 +367,10 @@ if (!sudah_login()) {
 
 if ($aksi === 'logout') {
     aksi_logout();
+}
+
+if ($aksi === 'profil_password') {
+    aksi_profil_password();
 }
 
 // Aksi di bawah ini hanya boleh dilakukan admin

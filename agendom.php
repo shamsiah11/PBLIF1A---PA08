@@ -17,10 +17,10 @@ $menu = [
     'peserta' => 'Peserta',
     'laporan' => 'Laporan',
 ];
-$halamanUser = ['dashboard', 'kegiatan'];
+$halamanUser = ['dashboard', 'kegiatan', 'profil'];
 
 // Halaman yang boleh dibuka (form dan kategori adalah bagian dari menu Kegiatan)
-$halamanSah = ['dashboard', 'kegiatan', 'form', 'kategori', 'anggota', 'peserta', 'laporan'];
+$halamanSah = ['dashboard', 'kegiatan', 'form', 'kategori', 'anggota', 'peserta', 'laporan', 'profil'];
 
 $halaman = nilai_get('page');
 if ($halaman === '' || !in_array($halaman, $halamanSah, true)) {
@@ -64,11 +64,7 @@ if ($halaman === 'kegiatan') {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="<?= $login ? '' : 'out' ?>">
-
-<?php if (!$login): ?>
-    <?php include __DIR__ . '/login.php'; ?>
-<?php else: ?>
+<body>
 
 <header>
     <button type="button" class="burger" aria-label="Buka menu" aria-expanded="false" data-menu>
@@ -86,10 +82,25 @@ if ($halaman === 'kegiatan') {
     </form>
 
     <div id="usr">
-        <span id="uname"><?= e($_SESSION['pengguna']['n']) ?></span>
-        <form method="post" action="aksi.php?do=logout" class="sebaris">
-            <button type="submit" class="b">Keluar</button>
-        </form>
+    <a href="<?= e(buat_url('profil')) ?>" id="uname">
+        <svg width="20" height="20" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21a8 8 0 0 1 16 0"/>
+        </svg>
+        <?= e($_SESSION['pengguna']['n']) ?>
+    </a>
+
+    <form method="post" action="aksi.php?do=logout">
+        <button type="submit" class="btn-logout" title="Logout" aria-label="Logout">
+            <svg width="20" height="20" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 17l5-5-5-5"/>
+                <path d="M15 12H3"/>
+                <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>
+            </svg>
+        </button>
+    </form>
     </div>
 </header>
 
@@ -108,11 +119,10 @@ if ($halaman === 'kegiatan') {
             <div class="card galat" role="alert"><?= e($galat) ?></div>
         <?php endif; ?>
 
-        <?php include __DIR__ . '/pages/' . $berkas . '.php'; ?>
+        <?php include __DIR__ . '/' . $berkas . '.php'; ?>
     </main>
 </div>
 
-<?php endif; ?>
 
 <div id="toast" role="status" class="<?= $pesan !== '' ? 's' : '' ?>"><?= e($pesan) ?></div>
 

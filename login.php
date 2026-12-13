@@ -87,10 +87,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Masuk
             </button>
         </form>
-
-        <div class="hint">
-            Akun contoh: <b>admin</b> / <b>user</b>
-        </div>
+        <p class="text-center mt-3">
+             Belum memiliki akun? <a href="registrasi.php">Daftar akun</a>
+        </p>
     </div>
 </section>
 <script src="js/interaksi.js"></script>

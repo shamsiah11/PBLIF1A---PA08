@@ -1,4 +1,24 @@
 <?php
+require_once __DIR__ . '/config/fungsi.php';
+
+mulai_sesi();
+
+if (!sudah_login()) {
+    header("Location: login.php");
+    exit;
+}
+
+$role = $_SESSION['pengguna']['r'];
+
+$halamanAktif = $_GET['page'] ?? basename($_SERVER['PHP_SELF'], '.php');
+
+if (!adalah_admin() && !in_array($halamanAktif, ['dashboard', 'kegiatan'], true)) {
+    header("Location: agendom.php?page=dashboard");
+    exit;
+}
+?>
+
+<?php
 // Filter dibaca dari alamat (GET); penyaringan dan pembagian halaman dikerjakan PHP.
 $f = [
     'kategori' => nilai_get('kategori'),

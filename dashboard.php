@@ -1,8 +1,25 @@
+
 <?php
-if (!isset($_SESSION['pengguna'])) {
+require_once __DIR__ . '/config/fungsi.php';
+
+mulai_sesi();
+
+if (!sudah_login()) {
     header("Location: login.php");
-    exit();
+    exit;
 }
+
+$role = $_SESSION['pengguna']['r'];
+
+$halamanAktif = $_GET['page'] ?? basename($_SERVER['PHP_SELF'], '.php');
+
+if (!adalah_admin() && !in_array($halamanAktif, ['dashboard', 'kegiatan'], true)) {
+    header("Location: agendom.php?page=dashboard");
+    exit;
+}
+?>
+
+<?php
 // Semua angka dihitung di sini (PHP); tidak ada JavaScript yang mengolah data.
 $semua = kegiatan_semua();
 $hariIni = date('Y-m-d');

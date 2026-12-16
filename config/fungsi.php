@@ -44,6 +44,7 @@ function waktu_tampil($waktu)
 // ---------------------------------------------------------------------
 // Sesi login
 // ---------------------------------------------------------------------
+
 function mulai_sesi()
 {
     if (session_status() === PHP_SESSION_NONE) {
@@ -57,9 +58,15 @@ function mulai_sesi()
     // Keluar otomatis jika tidak ada aktivitas selama 30 menit
     if (isset($_SESSION['pengguna'])) {
         $sekarang = time();
-        $terakhir = $_SESSION['terakhir'] ?? $sekarang;
-        if ($sekarang - $terakhir > 1800) {
+
+        if (!isset($_SESSION['terakhir'])) {
+            $_SESSION['terakhir'] = $sekarang;
+        }
+
+        if (($sekarang - $_SESSION['terakhir']) >= 1800) {
             unset($_SESSION['pengguna']);
+            unset($_SESSION['terakhir']);
+
             $_SESSION['galat_login'] = 'Sesi telah berakhir. Silakan masuk kembali.';
         } else {
             $_SESSION['terakhir'] = $sekarang;

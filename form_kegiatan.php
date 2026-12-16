@@ -72,9 +72,7 @@ $tampilKategoriBaru = ($x['kategori'] === '__baru');
             <label for="kategori">Kategori</label>
             <select id="kategori" name="kategori" data-kategori-baru>
                 <?= opsi($daftarKategori, $x['kategori']) ?>
-                <option value="__baru"<?= $tampilKategoriBaru ? ' selected' : '' ?>>+ Kategori baru…</option>
             </select>
-            <input id="kbaru" name="kbaru" placeholder="Nama kategori baru" style="margin-top:8px" value="<?= e($x['kbaru']) ?>"<?= $tampilKategoriBaru ? '' : ' hidden' ?>>
         </div>
 
         <div>
@@ -106,8 +104,16 @@ $tampilKategoriBaru = ($x['kategori'] === '__baru');
         </div>
 
         <div>
-            <label for="pic">PIC</label>
-            <input id="pic" name="pic" value="<?= e($x['pic']) ?>">
+            <label for="pic">PIC Kegiatan</label>
+            <select name="id_pic" id="pic" required>
+                <option value="">Pilih PIC</option>
+                <?php foreach (anggota_semua() as $a): ?>
+                    <option value="<?= $a['id'] ?>"
+                        <?= (string) ($e['id_pic'] ?? '') === (string) $a['id'] ? 'selected' : '' ?>>
+                        <?= e($a['nama']) ?>
+                </option>
+                <?php endforeach; ?>
+            </select>
         </div>
 
         <div>

@@ -82,6 +82,7 @@ function aksi_profil_password()
 // ---------------------------------------------------------------------
 // Kegiatan
 // ---------------------------------------------------------------------
+
 function aksi_kegiatan_simpan()
 {
     $id = (int) nilai_post('id');
@@ -93,11 +94,12 @@ function aksi_kegiatan_simpan()
         'jamMulai' => nilai_post('jamMulai'),
         'jamSelesai' => nilai_post('jamSelesai'),
         'lokasi' => nilai_post('lokasi'),
-        'pic' => nilai_post('pic'),
+        'id_pic' => (int) nilai_post('id_pic'),
         'peserta' => max(0, (int) nilai_post('peserta')),
         'deskripsi' => nilai_post('deskripsi'),
         'status' => 'Direncanakan',
     ];
+
     if (nilai_post('status') === 'Batal') {
         $data['status'] = 'Batal';
     }
@@ -107,15 +109,23 @@ function aksi_kegiatan_simpan()
         $kembali = buat_url('form', ['id' => $id]);
     }
 
-    // Isian disimpan sementara supaya form terisi lagi jika ada kesalahan
     $_SESSION['lama'] = $_POST;
 
-    if ($data['nama'] === '' || $data['tanggal'] === '' || $data['lokasi'] === '' || $data['pic'] === '') {
+    if (
+        $data['nama'] === '' ||
+        $data['tanggal'] === '' ||
+        $data['lokasi'] === '' ||
+        $data['id_pic'] <= 0
+    ) {
         galat('Nama kegiatan, tanggal, lokasi, dan PIC wajib diisi.');
         alihkan($kembali);
     }
 
-    if ($data['jamMulai'] !== '' && $data['jamSelesai'] !== '' && $data['jamSelesai'] <= $data['jamMulai']) {
+    if (
+        $data['jamMulai'] !== '' &&
+        $data['jamSelesai'] !== '' &&
+        $data['jamSelesai'] <= $data['jamMulai']
+    ) {
         galat('Jam selesai harus lebih besar dari jam mulai.');
         alihkan($kembali);
     }
@@ -124,34 +134,27 @@ function aksi_kegiatan_simpan()
         galat('Kegiatan tidak ditemukan.');
         alihkan(buat_url('kegiatan'));
     }
+    
+    $hasilSimpan = kegiatan_simpan($data, $id);
 
-    if ($data['kategori'] === '__baru') {
-        $kategoriBaru = nilai_post('kbaru');
-        if ($kategoriBaru === '') {
-            galat('Isi nama kategori baru.');
-            alihkan($kembali);
-        }
-        $ada = kategori_cari($kategoriBaru);
-        if ($ada !== '') {
-            $data['kategori'] = $ada;
-        } else {
-            $data['kategori'] = $kategoriBaru;
-            kategori_tambah($kategoriBaru);
-        }
-    }
+if ($hasilSimpan === 0) {
+    galat('Kegiatan gagal disimpan. Periksa kembali data kategori dan PIC.');
+    alihkan($kembali);
+}
 
-    kegiatan_simpan($data, $id);
-    unset($_SESSION['lama']);
+unset($_SESSION['lama']);
 
-    if ($id > 0) {
-        aktivitas_catat('Mengubah kegiatan', $data['nama']);
-        pesan('Kegiatan diperbarui');
-    } else {
-        aktivitas_catat('Menambahkan kegiatan', $data['nama']);
-        pesan('Kegiatan ditambahkan');
-    }
+if ($id > 0) {
+    aktivitas_catat('Mengubah kegiatan', $data['nama']);
+    pesan('Kegiatan diperbarui');
+} else {
+    aktivitas_catat('Menambahkan kegiatan', $data['nama']);
+    pesan('Kegiatan ditambahkan');
+}
+
     alihkan(buat_url('kegiatan'));
 }
+
 
 function aksi_kegiatan_hapus()
 {

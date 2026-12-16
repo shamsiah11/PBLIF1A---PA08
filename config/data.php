@@ -141,28 +141,32 @@ function status_otomatis($kegiatan, $hariIni)
     return 'Selesai';
 }
 
+
 function kegiatan_semua()
 {
-global $conn;
+    global $conn;
 
     $hasil = [];
     $hariIni = date('Y-m-d');
 
-    $sql = "SELECT 
+    $sql = "SELECT
                 k.id_kegiatan AS id,
+                k.id_pic,
                 k.nama_kegiatan AS nama,
                 kat.nama_kategori AS kategori,
                 k.tanggal,
                 k.jamMulai,
                 k.jamSelesai,
                 k.lokasi,
-                k.pic,
+                a.nama AS pic,
                 k.jml_peserta AS peserta,
                 k.deskripsi,
                 k.status
             FROM kegiatan k
             JOIN kategori kat
                 ON k.id_kategori = kat.id_kategori
+            JOIN anggota a
+                ON k.id_pic = a.id_anggota
             ORDER BY k.tanggal ASC";
 
     $query = mysqli_query($conn, $sql);
@@ -170,6 +174,7 @@ global $conn;
     if ($query) {
         while ($row = mysqli_fetch_assoc($query)) {
             $row['id'] = (int) $row['id'];
+            $row['id_pic'] = (int) $row['id_pic'];
             $row['peserta'] = (int) $row['peserta'];
             $row['status'] = status_otomatis($row, $hariIni);
 
@@ -179,6 +184,7 @@ global $conn;
 
     return $hasil;
 }
+
 
 function kegiatan_cari($id)
 {
@@ -192,9 +198,12 @@ function kegiatan_cari($id)
     return null;
 }
 
+
+
+
 function kegiatan_simpan($data, $id)
 {
-   global $conn;
+    global $conn;
 
     $id = (int) $id;
 
@@ -204,7 +213,7 @@ function kegiatan_simpan($data, $id)
     $jamMulai = $data['jamMulai'] ?? '';
     $jamSelesai = $data['jamSelesai'] ?? '';
     $lokasi = $data['lokasi'] ?? '';
-    $pic = $data['pic'] ?? '';
+    $idPic = (int) ($data['id_pic'] ?? 0);
     $peserta = (int) ($data['peserta'] ?? 0);
     $deskripsi = $data['deskripsi'] ?? '';
     $status = $data['status'] ?? 'Direncanakan';
@@ -230,9 +239,31 @@ function kegiatan_simpan($data, $id)
 
     $idKategori = (int) $rowKategori['id_kategori'];
 
+    // Cari nama anggota berdasarkan id_pic
+    $sqlPic = "SELECT nama
+               FROM anggota
+               WHERE id_anggota = ?
+               LIMIT 1";
+
+    $stmtPic = mysqli_prepare($conn, $sqlPic);
+    mysqli_stmt_bind_param($stmtPic, "i", $idPic);
+    mysqli_stmt_execute($stmtPic);
+
+    $hasilPic = mysqli_stmt_get_result($stmtPic);
+    $rowPic = mysqli_fetch_assoc($hasilPic);
+
+    mysqli_stmt_close($stmtPic);
+
+    if (!$rowPic) {
+        return 0;
+    }
+
+    $pic = $rowPic['nama'];
+
     if ($id > 0) {
         $sql = "UPDATE kegiatan SET
                     id_kategori = ?,
+                    id_pic = ?,
                     nama_kegiatan = ?,
                     tanggal = ?,
                     jamMulai = ?,
@@ -248,8 +279,9 @@ function kegiatan_simpan($data, $id)
 
         mysqli_stmt_bind_param(
             $stmt,
-            "issssssissi",
+            "iissssssissi",
             $idKategori,
+            $idPic,
             $nama,
             $tanggal,
             $jamMulai,
@@ -269,16 +301,17 @@ function kegiatan_simpan($data, $id)
     }
 
     $sql = "INSERT INTO kegiatan
-                (id_kategori, nama_kegiatan, tanggal, jamMulai, jamSelesai,
-                 lokasi, pic, jml_peserta, status, deskripsi)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                (id_kategori, id_pic, nama_kegiatan, tanggal, jamMulai,
+                 jamSelesai, lokasi, pic, jml_peserta, status, deskripsi)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     $stmt = mysqli_prepare($conn, $sql);
 
     mysqli_stmt_bind_param(
         $stmt,
-        "issssssiss",
+        "iissssssiss",
         $idKategori,
+        $idPic,
         $nama,
         $tanggal,
         $jamMulai,
@@ -500,11 +533,10 @@ function anggota_simpan($data, $id)
 
     $id = (int) $id;
 
-    $nama = $data['nim'] ?? '';
-    $nim = $data['nama'] ?? '';
+    $nama = $data['nama'] ?? '';
+    $nim = $data['nim'] ?? '';
     $jabatan = $data['jabatan'] ?? '';
-    $noHp = $data['no_hp'] ?? ($data['no_hp'] ?? '');
-
+    $noHp = $data['no_hp'] ?? '';
     if ($id > 0) {
         $sql = "UPDATE anggota
                 SET nim = ?,

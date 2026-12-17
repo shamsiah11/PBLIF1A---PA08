@@ -6,6 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'];
     $connfirmasi = $_POST['konfirmasi'];
     $role = $_POST['role'];
+
     // Memastikan role yang dipilih valid
     $daftar_role = ['anggota'];
 
@@ -19,9 +20,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (mysqli_num_rows($cek) > 0) {
             $error = "Username sudah digunakan.";
         } else {
-            $password_db = mysqli_real_escape_string($conn, $password);
+            // Hash password sebelum disimpan
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+
             $query = mysqli_query($conn, "INSERT INTO user (username, password, role)
-                VALUES ('$username', '$password_db', '$role')");
+                VALUES ('$username', '$hashed_password', '$role')");
 
             if ($query) {
                 header("Location: login.php?registered=1");
@@ -33,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
+
 
 <!DOCTYPE html>
 <html lang="id">

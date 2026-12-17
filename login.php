@@ -1,14 +1,17 @@
 <?php
 /*
- * Tampilan form masuk. Dipanggil dari agendom.php saat pengguna belum login.
- * Variabel $error dan $lamaU disiapkan oleh agendom.php.
- * Pengecekan nama pengguna dan kata sandi dilakukan di aksi.php (sisi PHP).
+ * Tampilan form masuk.
+ * Pengecekan username dan password dilakukan di login.php.
  */
-session_start();
+
 include_once 'config/koneksi.php';
 require_once __DIR__ . '/config/fungsi.php';
 
-$error = '';
+mulai_sesi();
+
+$error = $_SESSION['galat_login'] ?? '';
+unset($_SESSION['galat_login']);
+
 $lamaU = $_POST['u'] ?? '';
 
 if (sudah_login()) {
@@ -21,28 +24,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['p'] ?? '';
 
     $username = mysqli_real_escape_string($conn, $username);
-    $password = mysqli_real_escape_string($conn, $password);
 
-    $data = mysqli_query($conn, "SELECT * FROM user WHERE username='$username' AND password='$password'");
-    $row = mysqli_fetch_array($data);
+    // Cari akun berdasarkan username
+    $data = mysqli_query($conn, "SELECT * FROM user WHERE username='$username'");
+    $row = mysqli_fetch_assoc($data);
 
-    if (mysqli_num_rows($data) > 0) {
-        $_SESSION['pengguna'] = [
-            'id' =>(int) $row['id_user'],
-            'u' => $row['username'],
-            'p' => $row['password'],
-            'n' => $row['username'],
-            'r' => $row['role']
-        ];
-        $_SESSION['terakhir'] = time();
-        
-        header("Location: agendom.php?page=dashboard");
-        exit();
-    } else {
-        $error = "Nama pengguna atau kata sandi salah.";
+    if ($row) {
+        $passwordBenar = false;
+
+        // Memeriksa password yang sudah di-hash
+        if (password_verify($password, $row['password'])) {
+            $passwordBenar = true;
+        }
+        // Memeriksa password akun lama yang masih teks biasa
+        elseif ($password === $row['password']) {
+            $passwordBenar = true;
+
+            // Ubah password lama menjadi hash
+            $hashBaru = password_hash($password, PASSWORD_DEFAULT);
+            $idUser = (int) $row['id_user'];
+
+            $update = mysqli_prepare($conn, 
+                "UPDATE user SET password = ? WHERE id_user = ?"
+            );
+
+            mysqli_stmt_bind_param($update, "si", $hashBaru, $idUser);
+            mysqli_stmt_execute($update);
+
+            $row['password'] = $hashBaru;
+        }
+
+        if ($passwordBenar) {
+            session_regenerate_id(true);
+
+            $_SESSION['pengguna'] = [
+                'id' => (int) $row['id_user'],
+                'u' => $row['username'],
+                'p' => $row['password'],
+                'n' => $row['username'],
+                'r' => $row['role']
+            ];
+
+            $_SESSION['terakhir'] = time();
+
+            header("Location: agendom.php?page=dashboard");
+            exit();
+        }
     }
+
+    $error = "Nama pengguna atau kata sandi salah.";
 }
 ?>
+
 
 <!DOCTYPE html>
 <html lang="id">

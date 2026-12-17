@@ -17,10 +17,10 @@ $menu = [
     'peserta' => 'Peserta',
     'laporan' => 'Laporan',
 ];
-$halamanUser = ['dashboard', 'kegiatan', 'profil'];
+$halamanUser = ['dashboard', 'kegiatan', 'profil', 'pencarian'];
 
 // Halaman yang boleh dibuka (form dan kategori adalah bagian dari menu Kegiatan)
-$halamanSah = ['dashboard', 'kegiatan', 'form', 'kategori', 'anggota', 'peserta', 'laporan', 'profil'];
+$halamanSah = ['dashboard', 'kegiatan', 'form', 'kategori', 'anggota', 'peserta', 'laporan', 'profil', 'pencarian'];
 
 $halaman = nilai_get('page');
 if ($halaman === '' || !in_array($halaman, $halamanSah, true)) {
@@ -50,11 +50,9 @@ unset($_SESSION['galat_login']);
 $lamaU = $_SESSION['lama_u'] ?? '';
 unset($_SESSION['lama_u']);
 
-$kataCari = '';
-if ($halaman === 'kegiatan') {
-    $kataCari = nilai_get('q');
-}
+$kataCari = nilai_get('q');
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -77,8 +75,16 @@ if ($halaman === 'kegiatan') {
     <h1>Agendom</h1>
 
     <form method="get" action="agendom.php" class="sebaris">
-        <input type="hidden" name="page" value="kegiatan">
-        <input id="q" name="q" type="search" placeholder="Pencarian…" aria-label="Pencarian" value="<?= e($kataCari) ?>">
+    <input type="hidden" name="page" value="pencarian">
+
+    <input
+        id="q"
+        name="q"
+        type="search"
+        placeholder="Cari kegiatan, anggota, kategori..."
+        aria-label="Pencarian global"
+        value="<?= e($halaman === 'pencarian' ? nilai_get('q') : '') ?>"
+    >
     </form>
 
     <div id="usr">

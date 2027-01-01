@@ -19,7 +19,13 @@ if (!adalah_admin() && !in_array($halamanAktif, ['dashboard', 'kegiatan'], true)
 ?>
 
 <?php
-$jabatan = jabatan_semua();
+$jabatan = [
+    'Ketua',
+    'Wakil Ketua',
+    'Sekretaris',
+    'Bendahara',
+    'Anggota'
+];
 
 $cari = nilai_get('q');
 $filterJabatan = nilai_get('jabatan');

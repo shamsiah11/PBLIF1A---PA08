@@ -85,8 +85,8 @@ foreach ($L as $k) {
         <button type="button" class="b p" data-toggle="exportOptions">Export ▼</button>
 
         <div id="exportOptions" class="export-options" hidden>
-            <button type="button" data-export="pdf">Export PDF</button>
-            <button type="button" data-export="excel">Export Excel</button>
+            <a href="export_pdf.php?dari=<?= urlencode($mulai) ?>&amp;sampai=<?= urlencode($sampai) ?>">Export PDF</a>
+            <a href="export_excel.php?dari=<?= urlencode($mulai) ?>&amp;sampai=<?= urlencode($sampai) ?>">Export Excel</a>
         </div>
 
         <button type="button" class="b" data-cetak>Print</button>

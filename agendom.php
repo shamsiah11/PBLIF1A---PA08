@@ -1,4 +1,6 @@
 <?php
+// P11: session diperiksa sebelum halaman ditampilkan.
+// P12: role menentukan halaman/menu yang boleh diakses pengguna.
 require_once __DIR__ . '/config/fungsi.php';
 mulai_sesi();
 
@@ -88,7 +90,7 @@ $kataCari = nilai_get('q');
     </form>
 
     <div id="usr">
-    <a href="<?= e(buat_url('profil')) ?>" id="uname">
+    <a href="agendom.php?page=profil" id="uname">
         <svg width="20" height="20" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="8" r="4"/>
@@ -96,6 +98,7 @@ $kataCari = nilai_get('q');
         </svg>
         <?= e($_SESSION['pengguna']['n']) ?>
     </a>
+    </div>
 
     <form method="post" action="aksi.php?do=logout">
         <button type="submit" class="btn-logout" title="Logout" aria-label="Logout">
@@ -115,7 +118,7 @@ $kataCari = nilai_get('q');
     <nav id="nav">
         <?php foreach ($menu as $kunci => $nama): ?>
             <?php if (adalah_admin() || in_array($kunci, $halamanUser, true)): ?>
-                <a href="<?= e(buat_url($kunci)) ?>" class="<?= $menuAktif === $kunci ? 'on' : '' ?>"><?= e($nama) ?></a>
+                <a href="agendom.php?page=<?= e($kunci) ?>" class="<?= $menuAktif === $kunci ? 'on' : '' ?>"><?= e($nama) ?></a>
             <?php endif; ?>
         <?php endforeach; ?>
     </nav>
@@ -132,12 +135,6 @@ $kataCari = nilai_get('q');
 
 <div id="toast" role="status" class="<?= $pesan !== '' ? 's' : '' ?>"><?= e($pesan) ?></div>
 
-<?php if ($login && $halaman === 'laporan'): ?>
-<!-- Library export (dipakai hanya di halaman Laporan) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<?php endif; ?>
 <script src="js/interaksi.js"></script>
 </body>
 </html>

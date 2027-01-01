@@ -1,7 +1,7 @@
 // Interaksi Agendom
 // ---------------------------------------------------------------
 // JavaScript di sini HANYA mengatur interaksi tampilan: buka/tutup
-// pop-up, tampil/sembunyi form, konfirmasi, dan tombol export.
+// pop-up, tampil/sembunyi form, dan konfirmasi.
 // Semua data (menyimpan, menghitung, menyaring, membuat tabel)
 // dikerjakan oleh PHP.
 // ---------------------------------------------------------------
@@ -104,33 +104,4 @@ document.addEventListener("change", e => {
 const toast = document.getElementById("toast");
 if (toast && toast.classList.contains("s")) {
   setTimeout(() => { toast.className = ""; }, 2200);
-}
-
-// Export: membaca tabel Laporan yang sudah ditampilkan PHP
-function exportExcel() {
-  if (!window.XLSX) {
-    alert("Library Excel belum berhasil dimuat. Periksa koneksi internet.");
-    return;
-  }
-  const tabel = document.getElementById("tabelLaporanTabel");
-  const wb = XLSX.utils.table_to_book(tabel, { sheet: "Laporan" });
-  XLSX.writeFile(wb, "Laporan_Kegiatan.xlsx");
-}
-
-function exportPDF() {
-  if (!window.jspdf) {
-    alert("Library PDF belum berhasil dimuat. Periksa koneksi internet.");
-    return;
-  }
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation: "landscape" });
-
-  doc.setFontSize(16);
-  doc.text("Laporan Kegiatan Organisasi", 14, 20);
-  doc.autoTable({
-    html: "#tabelLaporanTabel",
-    startY: 30,
-    styles: { fontSize: 8 }
-  });
-  doc.save("Laporan_Kegiatan.pdf");
 }

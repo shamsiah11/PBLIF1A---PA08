@@ -1,7 +1,12 @@
 <?php
 /*
- * aksi.php: tempat semua aksi yang mengubah data (login, simpan, hapus).
- * Dipanggil dari form (method POST), lalu pengguna dialihkan kembali ke halaman.
+ * AKSI AGENDOM
+ * Form mengirim data dengan method POST ke file ini.
+ * Nilai ?do= menentukan proses yang dijalankan.
+ *
+ * Hubungan dengan P9/P10: setelah validasi, fungsi aksi memanggil fungsi
+ * pada config/data.php untuk menjalankan INSERT, UPDATE, atau DELETE.
+ * Pola ini memisahkan tampilan form dari proses penyimpanan database.
  */
 
 require_once __DIR__ . '/config/fungsi.php';
@@ -43,44 +48,50 @@ function aksi_profil_password()
 {
     global $conn;
 
-    $passwordLama = $_POST['password_lama'] ?? '';
-    $passwordBaru = $_POST['password_baru'] ?? '';
-    $konfirmasi = $_POST['konfirmasi_password'] ?? '';
-
+    $passwordLama = (string) ($_POST['password_lama'] ?? '');
+    $passwordBaru = (string) ($_POST['password_baru'] ?? '');
+    $konfirmasi = (string) ($_POST['konfirmasi_password'] ?? '');
     $idUser = (int) $_SESSION['pengguna']['id'];
 
-    $data = mysqli_query($conn, "SELECT password FROM user WHERE id_user = $idUser");
-    $akun = mysqli_fetch_assoc($data);
+    $stmt = mysqli_prepare($conn, "SELECT password FROM user WHERE id_user = ?");
+    mysqli_stmt_bind_param($stmt, "i", $idUser);
+    mysqli_stmt_execute($stmt);
+    $hasil = mysqli_stmt_get_result($stmt);
+    $akun = mysqli_fetch_assoc($hasil);
+    mysqli_stmt_close($stmt);
 
-    if (!$akun || $passwordLama !== $akun['password']) {
+    if (!$akun || !password_verify($passwordLama, $akun['password'])) {
         galat('Kata sandi lama tidak sesuai.');
         alihkan(buat_url('profil'));
     }
-
-    if ($passwordBaru === '' || strlen($passwordBaru) < 6) {
+    if (strlen($passwordBaru) < 6) {
         galat('Kata sandi baru minimal 6 karakter.');
         alihkan(buat_url('profil'));
     }
-
     if ($passwordBaru !== $konfirmasi) {
         galat('Konfirmasi kata sandi tidak cocok.');
         alihkan(buat_url('profil'));
     }
 
-    $passwordBaru = mysqli_real_escape_string($conn, $passwordBaru);
+    $hash = password_hash($passwordBaru, PASSWORD_DEFAULT);
+    $stmt = mysqli_prepare($conn, "UPDATE user SET password = ? WHERE id_user = ?");
+    mysqli_stmt_bind_param($stmt, "si", $hash, $idUser);
+    $berhasil = mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
 
-    mysqli_query($conn, "UPDATE user SET password = '$passwordBaru' WHERE id_user = $idUser");
+    if (!$berhasil) {
+        galat('Kata sandi gagal diperbarui.');
+        alihkan(buat_url('profil'));
+    }
 
-    $_SESSION['pengguna']['p'] = $passwordBaru;
-
+    $_SESSION['pengguna']['p'] = $hash;
     aktivitas_catat('Mengubah kata sandi', 'Kata sandi akun diperbarui');
-
     pesan('Kata sandi berhasil diperbarui.');
     alihkan(buat_url('profil'));
 }
 
 // ---------------------------------------------------------------------
-// Kegiatan
+// KEGIATAN: P9 tambah data dan P10 ubah/hapus data
 // ---------------------------------------------------------------------
 
 function aksi_kegiatan_simpan()
@@ -134,7 +145,35 @@ function aksi_kegiatan_simpan()
         galat('Kegiatan tidak ditemukan.');
         alihkan(buat_url('kegiatan'));
     }
-    
+
+    if ($data['jamMulai'] === '' || $data['jamSelesai'] === '') {
+        galat('Jam mulai dan jam selesai wajib diisi.');
+        alihkan($kembali);
+    }
+
+    // Saat mengedit, perubahan selain tanggal/jam tidak perlu memicu
+    // validasi ulang terhadap bentrok lama yang memang sudah ada di database.
+    $perluCekBentrok = true;
+    if ($id > 0) {
+        $kegiatanLama = kegiatan_cari($id);
+        if (
+            $kegiatanLama &&
+            $kegiatanLama['tanggal'] === $data['tanggal'] &&
+            substr($kegiatanLama['jamMulai'], 0, 5) === substr($data['jamMulai'], 0, 5) &&
+            substr($kegiatanLama['jamSelesai'], 0, 5) === substr($data['jamSelesai'], 0, 5)
+        ) {
+            $perluCekBentrok = false;
+        }
+    }
+
+    if ($data['status'] !== 'Batal' && $perluCekBentrok) {
+        $bentrok = kegiatan_bentrok($data['tanggal'], $data['jamMulai'], $data['jamSelesai'], $id);
+        if ($bentrok) {
+            galat('Jadwal bentrok dengan kegiatan "' . $bentrok['nama_kegiatan'] . '" (' . $bentrok['jamMulai'] . '–' . $bentrok['jamSelesai'] . ').');
+            alihkan($kembali);
+        }
+    }
+
     $hasilSimpan = kegiatan_simpan($data, $id);
 
 if ($hasilSimpan === 0) {
@@ -173,7 +212,7 @@ function aksi_kegiatan_hapus()
 }
 
 // ---------------------------------------------------------------------
-// Kategori
+// KATEGORI: P9 tambah data dan P10 ubah/hapus data
 // ---------------------------------------------------------------------
 function aksi_kategori_tambah()
 {
@@ -223,7 +262,7 @@ function aksi_kategori_hapus()
 }
 
 // ---------------------------------------------------------------------
-// Anggota
+// ANGGOTA: P9 tambah data dan P10 ubah/hapus data
 // ---------------------------------------------------------------------
 function aksi_anggota_simpan()
 {
@@ -258,7 +297,12 @@ function aksi_anggota_simpan()
         alihkan(buat_url('anggota'));
     }
 
-    anggota_simpan($data, $id);
+    $hasilSimpan = anggota_simpan($data, $id);
+    if ($hasilSimpan === 0) {
+        galat('Data anggota gagal disimpan.');
+        alihkan($kembali);
+    }
+
     unset($_SESSION['lama']);
 
     if ($id > 0) {
@@ -281,14 +325,18 @@ function aksi_anggota_hapus()
         alihkan(buat_url('anggota'));
     }
 
+    if (!anggota_hapus($id)) {
+        galat('Anggota tidak dapat dihapus karena masih digunakan sebagai PIC kegiatan.');
+        alihkan(buat_url('anggota'));
+    }
+
     aktivitas_catat('Menghapus anggota', $anggota['nama']);
-    anggota_hapus($id);
     pesan('Anggota dihapus');
     alihkan(buat_url('anggota'));
 }
 
 // ---------------------------------------------------------------------
-// Peserta
+// PESERTA: P9 tambah data dan P10 ubah/hapus data
 // ---------------------------------------------------------------------
 function aksi_peserta_tambah()
 {

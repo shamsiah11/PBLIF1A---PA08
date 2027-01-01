@@ -1,77 +1,19 @@
 <?php
 /*
- * =====================================================================
- *  LAPISAN DATA AGENDOM
- * =====================================================================
- *  Semua data aplikasi dibaca dan ditulis HANYA lewat fungsi di file ini.
- *  Halaman (pages/*.php) dan aksi.php tidak menyentuh data secara langsung.
+ * LAPISAN DATA AGENDOM
  *
- *  Sekarang: data disimpan sementara di $_SESSION['db'] (diisi dari
- *  data_awal()) supaya aplikasi bisa jalan tanpa database.
+ * Hubungan dengan Modul P9 dan P10:
+ * - mysqli_query() dan mysqli_fetch_assoc() dipakai untuk mengambil banyak data.
+ * - mysqli_prepare(), mysqli_stmt_bind_param(), dan mysqli_stmt_execute()
+ *   dipakai untuk perintah yang membawa input pengguna.
+ * - INSERT = tambah data, UPDATE = ubah data, DELETE = hapus data.
  *
- *  Nanti saat memakai database: cukup ganti ISI fungsi-fungsi di bawah
- *  (nama fungsi, parameter, dan bentuk nilai yang dikembalikan jangan
- *  diubah) dengan query ke MySQL lewat config/koneksi.php.
- *  Lihat CATATAN-DATABASE.md untuk panduan singkatnya.
- * =====================================================================
+ * Bentuknya tetap MySQLi prosedural seperti modul. Prepared statement
+ * dipertahankan agar input pengguna tidak langsung digabung ke SQL.
  */
 
 date_default_timezone_set('Asia/Jakarta');
 require_once __DIR__ . '/koneksi.php';
-// ---------------------------------------------------------------------
-// Daftar tetap
-// ---------------------------------------------------------------------
-function jabatan_semua()
-{
-    return ['Ketua', 'Wakil Ketua', 'Sekretaris', 'Bendahara', 'Anggota'];
-}
-
-function status_semua()
-{
-    return ['Direncanakan', 'Berlangsung', 'Selesai', 'Batal'];
-}
-
-function kehadiran_semua()
-{
-    return ['Hadir', 'Izin', 'Alpa'];
-}
-
-// ---------------------------------------------------------------------
-// Data dummy awal (dipakai selama belum ada database)
-// ---------------------------------------------------------------------
-function akun_semua()
-{
-    // Tabel database yang cocok: pengguna (username, password, nama, role)
-    return [
-        ['u' => 'admin', 'p' => 'admin123', 'n' => 'Admin', 'r' => 'admin', 'id' => 1],
-        ['u' => 'user', 'p' => 'user123', 'n' => 'Mahasiswa', 'r' => 'user', 'id' => 2],
-    ];
-}
-
-function data_awal()
-{
-    return [
-        'kegiatan' => [
-            ['id' => 1, 'nama' => 'Rapat Anggota', 'kategori' => 'Rapat', 'tanggal' => '2026-10-12', 'jamMulai' => '09:00', 'jamSelesai' => '11:00', 'lokasi' => 'Auditorium', 'pic' => 'Abas', 'peserta' => 30, 'deskripsi' => 'Evaluasi program kerja semester ini', 'status' => 'Selesai'],
-            ['id' => 2, 'nama' => 'Seminar IT', 'kategori' => 'Seminar', 'tanggal' => '2026-10-20', 'jamMulai' => '13:00', 'jamSelesai' => '15:00', 'lokasi' => 'Technopreneur', 'pic' => 'Bibu', 'peserta' => 40, 'deskripsi' => 'Seminar tren teknologi untuk mahasiswa', 'status' => 'Selesai'],
-            ['id' => 3, 'nama' => 'Rapat Himpunan', 'kategori' => 'Rapat', 'tanggal' => '2026-10-28', 'jamMulai' => '10:00', 'jamSelesai' => '12:00', 'lokasi' => 'Depan Technopreneur', 'pic' => 'Abas', 'peserta' => 12, 'deskripsi' => 'Rapat himpunan untuk membahas program kerja', 'status' => 'Direncanakan'],
-            ['id' => 4, 'nama' => 'Bakti Sosial', 'kategori' => 'Sosial', 'tanggal' => '2026-11-01', 'jamMulai' => '08:00', 'jamSelesai' => '12:00', 'lokasi' => 'Desa', 'pic' => 'Cici', 'peserta' => 20, 'deskripsi' => 'Kegiatan bakti sosial di desa', 'status' => 'Direncanakan'],
-            ['id' => 5, 'nama' => 'Pelatihan', 'kategori' => 'Pelatihan', 'tanggal' => '2026-11-02', 'jamMulai' => '09:00', 'jamSelesai' => '12:00', 'lokasi' => 'Auditorium', 'pic' => 'Bibu', 'peserta' => 0, 'deskripsi' => 'Pelatihan keterampilan teknis', 'status' => 'Direncanakan'],
-        ],
-        'kategori' => ['Rapat', 'Seminar', 'Sosial', 'Pelatihan', 'Lomba'],
-        'anggota' => [
-            ['id' => 1, 'nama' => 'Abas Pratomo', 'nim' => '33xxxxx01', 'jabatan' => 'Ketua', 'hp' => '08111111111'],
-            ['id' => 2, 'nama' => 'Budi Santoso', 'nim' => '33xxxxx02', 'jabatan' => 'Sekretaris', 'no_hp' => '08222222222'],
-            ['id' => 3, 'nama' => 'Cici Lestari', 'nim' => '33xxxxx03', 'jabatan' => 'Anggota', 'no_hp' => '08333333333'],
-            ['id' => 4, 'nama' => 'Dedi Kurnia', 'nim' => '33xxxxx04', 'jabatan' => 'Bendahara', 'no_hp' => ''],
-        ],
-        // kehadiran: id kegiatan => [id anggota => status kehadiran]
-        'hadir' => [
-            2 => [1 => 'Hadir', 2 => 'Izin', 3 => 'Alpa'],
-        ],
-        'aktivitas' => [],
-    ];
-}
 
 // ---------------------------------------------------------------------
 // Pengguna
@@ -99,7 +41,7 @@ function pengguna_cari($username, $password)
 
     mysqli_stmt_close($stmt);
 
-    if ($akun && $akun['password'] === $password) {
+    if ($akun && password_verify($password, $akun['password'])) {
         return [
             'id' => (int) $akun['id_user'],
             'u' => $akun['username'],
@@ -113,8 +55,11 @@ function pengguna_cari($username, $password)
 }
 
 // ---------------------------------------------------------------------
-// Kegiatan
+// KEGIATAN (P9: tampil/tambah; P10: ubah/hapus)
 // ---------------------------------------------------------------------
+// Fungsi *_semua() mengambil seluruh data untuk ditampilkan ke tabel.
+// Fungsi *_simpan() memakai INSERT ketika $id = 0 dan UPDATE ketika $id > 0.
+// Fungsi *_hapus() menjalankan DELETE berdasarkan ID data.
 function status_otomatis($kegiatan, $hariIni)
 {
     if ($kegiatan['status'] === 'Batal') {
@@ -200,6 +145,30 @@ function kegiatan_cari($id)
 
 
 
+
+function kegiatan_bentrok($tanggal, $jamMulai, $jamSelesai, $kecualiId = 0)
+{
+    global $conn;
+
+    $kecualiId = (int) $kecualiId;
+    $sql = "SELECT nama_kegiatan, jamMulai, jamSelesai
+            FROM kegiatan
+            WHERE tanggal = ?
+              AND status <> 'Batal'
+              AND id_kegiatan <> ?
+              AND ? < jamSelesai
+              AND ? > jamMulai
+            LIMIT 1";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "siss", $tanggal, $kecualiId, $jamMulai, $jamSelesai);
+    mysqli_stmt_execute($stmt);
+    $hasil = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($hasil);
+    mysqli_stmt_close($stmt);
+
+    return $row ?: null;
+}
 
 function kegiatan_simpan($data, $id)
 {
@@ -347,14 +316,15 @@ function kegiatan_hapus($id)
 
     mysqli_stmt_close($stmt);
 
-    unset($_SESSION['db']['hadir'][$id]);
 
     return $berhasil;
 }
 
 // ---------------------------------------------------------------------
-// Kategori
+// KATEGORI (P9 dan P10)
 // ---------------------------------------------------------------------
+// Pola SQL sama seperti tabel kegiatan: SELECT untuk membaca,
+// INSERT untuk menambah, UPDATE untuk mengubah, dan DELETE untuk menghapus.
 function kategori_semua()
 {
     global $conn;
@@ -462,8 +432,10 @@ function kategori_hapus($nama)
 }
 
 // ---------------------------------------------------------------------
-// Anggota
+// ANGGOTA (P9 dan P10)
 // ---------------------------------------------------------------------
+// Data anggota diambil dari tabel anggota dan ditampilkan oleh anggota.php.
+// Penyimpanan menggunakan INSERT/UPDATE, sedangkan penghapusan menggunakan DELETE.
 function anggota_semua()
 {
    global $conn;
@@ -485,6 +457,30 @@ function anggota_semua()
         while ($row = mysqli_fetch_assoc($query)) {
             $row['id'] = (int) $row['id'];
             $hasil[] = $row;
+        }
+    }
+
+    return $hasil;
+}
+
+// Mengambil daftar jabatan yang tersedia untuk filter dan form anggota.
+function jabatan_semua()
+{
+    global $conn;
+
+    $hasil = [];
+
+    $sql = "SELECT DISTINCT jabatan
+            FROM anggota
+            WHERE jabatan IS NOT NULL
+              AND jabatan <> ''
+            ORDER BY jabatan ASC";
+
+    $query = mysqli_query($conn, $sql);
+
+    if ($query) {
+        while ($row = mysqli_fetch_assoc($query)) {
+            $hasil[] = $row['jabatan'];
         }
     }
 
@@ -602,17 +598,14 @@ function anggota_hapus($id)
 
     mysqli_stmt_close($stmt);
 
-    // Bersihkan data kehadiran lama di session
-    foreach ($_SESSION['db']['hadir'] as $kid => $daftar) {
-        unset($_SESSION['db']['hadir'][$kid][$id]);
-    }
-
     return $berhasil;
 }
 
 // ---------------------------------------------------------------------
-// Kehadiran peserta
+// PESERTA DAN KEHADIRAN (P9 dan P10)
 // ---------------------------------------------------------------------
+// SELECT memeriksa peserta yang sudah terdaftar. Jika sudah ada, UPDATE
+// mengubah kehadiran; jika belum ada, INSERT menambahkan peserta baru.
 function hadir_untuk($idKegiatan)
 {
      global $conn;
@@ -743,8 +736,9 @@ function jumlah_peserta($kegiatan)
 }
 
 // ---------------------------------------------------------------------
-// Riwayat aktivitas
+// RIWAYAT AKTIVITAS (P9: INSERT dan SELECT)
 // ---------------------------------------------------------------------
+// Setiap aksi admin dicatat dengan INSERT, lalu ditampilkan dengan SELECT.
 function aktivitas_catat($aksi, $detail)
 {
    global $conn;

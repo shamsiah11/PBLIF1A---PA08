@@ -1,10 +1,11 @@
 <?php
 /*
- * Tampilan form masuk.
- * Pengecekan username dan password dilakukan di login.php.
+ * LOGIN (P11 dan P12)
+ * P11: session digunakan untuk mempertahankan status login.
+ * P12: password_verify() memeriksa password yang diketik dengan hash di DB.
+ * Pencarian akun dilakukan melalui pengguna_cari() pada config/data.php.
  */
 
-include_once 'config/koneksi.php';
 require_once __DIR__ . '/config/fungsi.php';
 
 mulai_sesi();
@@ -20,58 +21,19 @@ if (sudah_login()) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = $_POST['u'] ?? '';
-    $password = $_POST['p'] ?? '';
+    $username = strtolower(trim((string) ($_POST['u'] ?? '')));
+    $password = (string) ($_POST['p'] ?? '');
+    $lamaU = $username;
 
-    $username = mysqli_real_escape_string($conn, $username);
-
-    // Cari akun berdasarkan username
-    $data = mysqli_query($conn, "SELECT * FROM user WHERE username='$username'");
-    $row = mysqli_fetch_assoc($data);
-
-    if ($row) {
-        $passwordBenar = false;
-
-        // Memeriksa password yang sudah di-hash
-        if (password_verify($password, $row['password'])) {
-            $passwordBenar = true;
-        }
-        // Memeriksa password akun lama yang masih teks biasa
-        elseif ($password === $row['password']) {
-            $passwordBenar = true;
-
-            // Ubah password lama menjadi hash
-            $hashBaru = password_hash($password, PASSWORD_DEFAULT);
-            $idUser = (int) $row['id_user'];
-
-            $update = mysqli_prepare($conn, 
-                "UPDATE user SET password = ? WHERE id_user = ?"
-            );
-
-            mysqli_stmt_bind_param($update, "si", $hashBaru, $idUser);
-            mysqli_stmt_execute($update);
-
-            $row['password'] = $hashBaru;
-        }
-
-        if ($passwordBenar) {
-            session_regenerate_id(true);
-
-            $_SESSION['pengguna'] = [
-                'id' => (int) $row['id_user'],
-                'u' => $row['username'],
-                'p' => $row['password'],
-                'n' => $row['username'],
-                'r' => $row['role']
-            ];
-
-            $_SESSION['terakhir'] = time();
-
-            header("Location: agendom.php?page=dashboard");
-            exit();
-        }
+    $akun = pengguna_cari($username, $password);
+    if ($akun !== null) {
+        session_regenerate_id(true);
+        $_SESSION['pengguna'] = $akun;
+        $_SESSION['terakhir'] = time();
+        unset($_SESSION['galat_login']);
+        header("Location: agendom.php?page=dashboard");
+        exit();
     }
-
     $error = "Nama pengguna atau kata sandi salah.";
 }
 ?>

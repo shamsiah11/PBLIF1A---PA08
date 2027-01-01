@@ -42,17 +42,16 @@ function waktu_tampil($waktu)
 }
 
 // ---------------------------------------------------------------------
-// Sesi login
+// SESSION (P11) DAN OTORISASI (P12)
 // ---------------------------------------------------------------------
+// session_start() membuat/melanjutkan sesi login.
+// Data pengguna disimpan pada $_SESSION['pengguna'].
+// Peran admin diperiksa melalui adalah_admin() sebelum membuka fitur admin.
 
 function mulai_sesi()
 {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
-    }
-
-    if (!isset($_SESSION['db'])) {
-        $_SESSION['db'] = data_awal();
     }
 
     // Keluar otomatis jika tidak ada aktivitas selama 30 menit

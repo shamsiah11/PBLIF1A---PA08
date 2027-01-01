@@ -12,7 +12,7 @@ $role = $_SESSION['pengguna']['r'];
 
 $halamanAktif = $_GET['page'] ?? basename($_SERVER['PHP_SELF'], '.php');
 
-if (!adalah_admin() && !in_array($halamanAktif, ['dashboard', 'kegiatan'], true)) {
+if (!adalah_admin() && !in_array($halamanAktif, ['dashboard', 'kegiatan', 'profil', 'pencarian'], true)) {
     header("Location: agendom.php?page=dashboard");
     exit;
 }

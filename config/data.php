@@ -592,6 +592,27 @@ function anggota_simpan($data, $id)
     return $idBaru;
 }
 
+// Mengecek apakah anggota masih digunakan sebagai PIC kegiatan.
+function anggota_dipakai_sebagai_pic($id)
+{
+    global $conn;
+
+    $sql = "SELECT COUNT(*) AS jumlah
+            FROM kegiatan
+            WHERE id_pic = ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $data = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    return $data['jumlah'] > 0;
+}
+
 function anggota_hapus($id)
 {
     global $conn;

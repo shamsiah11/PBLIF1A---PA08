@@ -318,21 +318,27 @@ function aksi_anggota_simpan()
 function aksi_anggota_hapus()
 {
     $id = (int) nilai_post('id');
-    $anggota = anggota_cari($id);
 
-    if ($anggota === null) {
-        galat('Anggota tidak ditemukan.');
+    if ($id <= 0) {
+        galat('ID anggota tidak valid.');
         alihkan(buat_url('anggota'));
+        exit;
     }
 
-    if (!anggota_hapus($id)) {
-        galat('Anggota tidak dapat dihapus karena masih digunakan sebagai PIC kegiatan.');
+    // Cek apakah anggota masih menjadi PIC kegiatan.
+    if (anggota_dipakai_sebagai_pic($id)) {
+        galat('Anggota tidak dapat dihapus karena masih terdaftar sebagai PIC kegiatan. Ubah PIC kegiatan terlebih dahulu.');
         alihkan(buat_url('anggota'));
+        exit;
     }
 
-    aktivitas_catat('Menghapus anggota', $anggota['nama']);
-    pesan('Anggota dihapus');
+    // Hapus anggota.
+    anggota_hapus($id);
+
+    aktivitas_catat('Menghapus anggota', 'ID anggota: ' . $id);
+    pesan('Data anggota berhasil dihapus.');
     alihkan(buat_url('anggota'));
+    exit;
 }
 
 // ---------------------------------------------------------------------

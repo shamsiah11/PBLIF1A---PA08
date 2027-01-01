@@ -325,6 +325,16 @@ function kegiatan_hapus($id)
 // ---------------------------------------------------------------------
 // Pola SQL sama seperti tabel kegiatan: SELECT untuk membaca,
 // INSERT untuk menambah, UPDATE untuk mengubah, dan DELETE untuk menghapus.
+// Mengambil daftar pilihan status kegiatan.
+function status_semua()
+{
+    return [
+        'Direncanakan',
+        'Berlangsung',
+        'Selesai',
+        'Batal'
+    ];
+}
 function kategori_semua()
 {
     global $conn;

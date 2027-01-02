@@ -663,6 +663,15 @@ function hadir_untuk($idKegiatan)
     return $hasil;
 }
 
+function kehadiran_semua()
+{
+    return [
+        'Hadir',
+        'Izin',
+        'Alpa'
+    ];
+}
+
 function hadir_set($idKegiatan, $idAnggota, $status)
 {
      global $conn;
